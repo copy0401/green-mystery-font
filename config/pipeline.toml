@@ -1,0 +1,76 @@
+# ============================================================
+# 青簡等寬明體（QingJian Mono TC）——管線設定
+# 所有值都是「原創設計配方」，不是抄錄任何受版權字型的外框。
+# ============================================================
+
+[font]
+family_en   = "QingJian Mono TC"     # fontconfig family[0]（omarchy font list 用）
+family_zh   = "青簡等寬明體"
+style       = "Regular"
+ps_name     = "QingJianMonoTC-Regular"
+version     = "0.1.0"
+vendor      = "QJ  "
+copyright   = "Copyright 2026 The QingJian Project. Font outline is derived from Noto Serif TC (CJK Serif, Copyright 2014-2024 Adobe Systems Incorporated) under the SIL Open Font License 1.1."
+license_url = "https://openfontlicense.org"
+upm         = 1000
+
+# CJK 全形與拉丁半形 = 2:1 等寬。拉丁一律 500，CJK 一律 1000。
+advance_half = 500
+advance_full = 1000
+
+[style]
+# 橫細豎粗：先取較重的母版，再以「水平略縮、垂直略縮」的非等向縮放提高對比。
+# sx < 1 會讓垂直筆畫略細；配合較重母版，垂直仍明顯粗於水平。
+source_weight = 470
+sx = 0.985
+sy = 0.96
+
+[hinting]
+ppem_min = 12
+ppem_max = 24
+params   = "config/hinting-12-24.toml"
+
+[metrics]
+# OS/2 與 hhea 的螢幕行高（UPM=1000）
+ascent  = 880
+descent = -120
+linegap = 0
+
+[subset]
+# 預設字集：Big5 Level 1（常見字）+ 拉丁/標點。--full 可產生全字集。
+default_set = "big5-l1"
+charsets = ["big5-l1", "big5-l1l2", "full"]
+
+[seeds]
+chars      = "data/seeds/chars.txt"
+manifest   = "data/seeds/manifest.jsonl"
+png_dir    = "data/seeds/png"
+resolution = 512            # 種子渲染解析度（以 em 為單位）
+
+[model]
+backend      = "zi2zi-jit"  # zi2zi-JiT（pixel-space diffusion transformer）或 controlnet
+zi2zi_home   = "cache/tools/zi2zi-JiT"
+dataset_dir  = "run/zi2zi-dataset"
+checkpoint   = "cache/models/zi2zi-JiT-B-16.pth"
+lora_out     = "run/zi2zi-lora"
+gen_dir      = "run/zi2zi-gen"
+# 微調參數（對應 zi2zi-JiT lora_single_gpu_finetune_jit.py，約需 4 GB VRAM）
+lora_r = 32
+lora_alpha = 32
+lora_targets = "qkv,proj,w12,w3"
+epochs = 200
+batch_size = 16
+blr = 8e-4
+warmup_epochs = 1
+cfg = 2.6
+max_chars_per_font = 200
+num_fonts = 1000
+num_chars = 20000
+
+[acceptance]
+sizes = [18, 21]
+text = "data/texts/acceptance.txt"
+report = "dist/reports/acceptance.json"
+
+[install]
+fontconfig_dir = "~/.local/share/fonts/qingjian"
