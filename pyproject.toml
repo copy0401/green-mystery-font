@@ -3,9 +3,9 @@ requires = ["setuptools>=68"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "qingjian-mono-tc"
+name = "green-mystery-mono-tc"
 version = "0.1.0"
-description = "QingJian Mono TC — 原創螢幕優化明體生成流程（Noto Serif TC 結構源 + 風格配方 + zi2zi-JiT 微調 + ideohint）"
+description = "GreenMystery Mono TC — 原創螢幕優化明體生成流程（Noto Serif TC 結構源 + 風格配方 + zi2zi-JiT 微調 + ideohint）"
 readme = "README.md"
 license = { text = "OFL-1.1 (fonts) / MIT (code)" }
 requires-python = ">=3.10"
@@ -21,10 +21,10 @@ model = ["torch>=2.1", "torchvision", "opencv-python-headless", "scikit-image", 
 dev = ["pytest", "ruff", "mypy"]
 
 [project.scripts]
-qingjian = "qingjian.cli:main"
+greenmystery = "greenmystery.cli:main"
 
 [tool.setuptools.packages.find]
-include = ["qingjian*"]
+include = ["greenmystery*"]
 
 [tool.ruff]
 line-length = 110

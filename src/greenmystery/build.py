@@ -1,4 +1,4 @@
-"""建置與命名：把 styled（未命名）字型變成青簡等寬明體。
+"""建置與命名：把 styled（未命名）字型變成青玄明體 Mono TC。
 
 流程：subset（big5-l1 / big5-l1l2 / full）→ 命名 → dist/*.ttf
 再以 fontforge 轉出 OTF（CFF）。OTF 未含 ideohint 指令，由 FreeType autohinter 處理。
@@ -114,7 +114,7 @@ def build(
         font = TTFont(str(styled))
         font = subset_font(font, unicodes)
         set_names(font, cfg)
-        ttf_name = f"QingJianMonoTC-{name.upper()}.ttf" if name != "big5-l1" else "QingJianMonoTC-Regular.ttf"
+        ttf_name = f"GreenMysteryMonoTC-{name.upper()}.ttf" if name != "big5-l1" else "GreenMysteryMonoTC-Regular.ttf"
         ttf_path = dist / ttf_name
         font.save(ttf_path, reorderTables=False)
         outs.append(ttf_path)

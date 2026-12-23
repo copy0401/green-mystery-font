@@ -2,7 +2,7 @@
 def test_variants():
     from fontTools.ttLib import TTFont
     import pathlib
-    p = pathlib.Path(__file__).resolve().parents[1] / "dist/QingJianMonoTC-Regular.ttf"
+    p = pathlib.Path(__file__).resolve().parents[1] / "dist/GreenMysteryMonoTC-Regular.ttf"
     if not p.exists():
         return
     f = TTFont(str(p)); cm = f.getBestCmap()

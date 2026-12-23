@@ -2,7 +2,7 @@
 def test_advance_ratio():
     from fontTools.ttLib import TTFont
     import sys, pathlib
-    p = pathlib.Path(__file__).resolve().parents[1] / "dist/QingJianMonoTC-Regular.ttf"
+    p = pathlib.Path(__file__).resolve().parents[1] / "dist/GreenMysteryMonoTC-Regular.ttf"
     if not p.exists():
         return  # run after build
     f = TTFont(str(p))

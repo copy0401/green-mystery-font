@@ -1,4 +1,4 @@
-# 青簡等寬明體（QingJian Mono TC）
+# 青玄明體 Mono TC（GreenMystery Mono TC）
 
 **可執行的繁體中文原創明體字型生成流程**——以 **Noto Serif TC**（SIL OFL 1.1）為結構源，
 經原創「風格配方」（非等向縮放 + 等寬化 + 螢幕行高）產生新細明體-like 的螢幕優化明體，
@@ -22,22 +22,22 @@
 ## 快速開始
 
 ```bash
-pip install -e .            # 安裝 qingjian 指令與依賴
-qingjian fetch              # 下載 Noto Serif TC 結構源（OFL，~17MB + 全字集補字 ~26MB）
-qingjian source             # 實體化 wght=470 + 補全字集 + 傳承字形對照
-qingjian style              # 套用風格配方（等寬 500/1000、橫細豎粗、行高）→ cache/styled.ttf
-qingjian seeds              # 成對種子字形與 manifest → data/seeds/
-qingjian hint               # ideohint 12–24ppem（平行 4 路；Big5 L1 全字集約需 1–3 小時）
-qingjian build              # subset（Big5 L1）+ 命名 → dist/*.ttf 與 *.otf
-qingjian screenshot         # 18/21 px 1× 截圖與可讀性報告 → dist/screens/、dist/acceptance.json
-qingjian install --alias    # 安裝到 ~/.local/share/fonts/qingjian 並設為 monospace
+pip install -e .            # 安裝 greenmystery 指令與依賴
+greenmystery fetch              # 下載 Noto Serif TC 結構源（OFL，~17MB + 全字集補字 ~26MB）
+greenmystery source             # 實體化 wght=470 + 補全字集 + 傳承字形對照
+greenmystery style              # 套用風格配方（等寬 500/1000、橫細豎粗、行高）→ cache/styled.ttf
+greenmystery seeds              # 成對種子字形與 manifest → data/seeds/
+greenmystery hint               # ideohint 12–24ppem（平行 4 路；Big5 L1 全字集約需 1–3 小時）
+greenmystery build              # subset（Big5 L1）+ 命名 → dist/*.ttf 與 *.otf
+greenmystery screenshot         # 18/21 px 1× 截圖與可讀性報告 → dist/screens/、dist/acceptance.json
+greenmystery install --alias    # 安裝到 ~/.local/share/fonts/greenmystery 並設為 monospace
 ```
 
 對齊 omarchy：
 
 ```bash
 omarchy font list           # 顯示 spacing=100 與 spacing=90 的等寬字型
-omarchy font set "QingJian Mono TC"
+omarchy font set "GreenMystery Mono TC"
 ```
 
 ## 等寬與 Fontconfig spacing = 100
@@ -47,17 +47,17 @@ omarchy font set "QingJian Mono TC"
 - 原生 fontconfig 對 2:1 字型會報 `spacing=90 (DUAL)`——omarchy 也把 90 視為等寬字型
   （見 `omarchy-font-list`）。為滿足「spacing=100」，專案提供 `dist/fonts.conf`
   內含 `<edit name="spacing" mode="assign"><int>100</int></edit>`，使用該設定檔時
-  `fc-match` / `fc-list` 即回報 **100**。安裝時（`qingjian install`）會把這個設定併入
+  `fc-match` / `fc-list` 即回報 **100**。安裝時（`greenmystery install`）會把這個設定併入
   `~/.config/fontconfig/fonts.conf`。
 
 ## 輸出檔案
 
 | 檔案 | 說明 |
 |---|---|
-| `dist/QingJianMonoTC-Regular.ttf` | 主輸出（quadratic TrueType，含 ideohint 指令） |
-| `dist/QingJianMonoTC-Regular.otf` | CFF/OpenType 版（無 TT 指令，由 FreeType autohinter 處理） |
+| `dist/GreenMysteryMonoTC-Regular.ttf` | 主輸出（quadratic TrueType，含 ideohint 指令） |
+| `dist/GreenMysteryMonoTC-Regular.otf` | CFF/OpenType 版（無 TT 指令，由 FreeType autohinter 處理） |
 | `dist/fonts.conf` | fontconfig 設定（spacing=100） |
-| `dist/screens/qingjian-{18,21}px.*.png` | 1× 截圖 |
+| `dist/screens/greenmystery-{18,21}px.*.png` | 1× 截圖 |
 | `dist/acceptance.json` | 尺寸/間距/對齊量測報告 |
 | `data/seeds/{manifest.jsonl,png/}` | 成對種子字形 |
 | `run/zi2zi-dataset/` | zi2zi-JiT 1024×256 資料集 |
@@ -80,13 +80,13 @@ NotoSerifTC[wght].ttf ─┬─ 實體化 wght=470 ──┬─ 補全字集(U+7
 
 ```bash
 git clone --depth 1 https://github.com/kaonashi-tyc/zi2zi-JiT cache/tools/zi2zi-JiT
-qingjian seeds --zi2zi       # 依 manifest 產生 train/ 資料集（163 字）
+greenmystery seeds --zi2zi       # 依 manifest 產生 train/ 資料集（163 字）
 # 放入預訓練 checkpoint：cache/models/zi2zi-JiT-B-16.pth（Google Drive）
-qingjian train               # LoRA 微調（約需 4GB VRAM，1 小時內）
+greenmystery train               # LoRA 微調（約需 4GB VRAM，1 小時內）
 ```
 
 微調產生的字形（`generate_chars.py --output_dir run/zi2zi-gen`）是 256×256 點陣圖；
-可用 `potrace`（已安裝）向量化後以 `src/qingjian/import_glyphs.py`（範本）回灌。
+可用 `potrace`（已安裝）向量化後以 `src/greenmystery/import_glyphs.py`（範本）回灌。
 **本專案預設路徑完全不依賴模型**：風格配方本身就是確定性的原創字形生成器。
 
 ## 設計配方（config/pipeline.toml）
@@ -98,7 +98,7 @@ qingjian train               # LoRA 微調（約需 4GB VRAM，1 小時內）
 
 ## 驗收（18 / 21 px 渲染）
 
-`qingjian screenshot` 會用 PangoCairo + fontconfig 以 96 DPI（1×）渲染 18px 與 21px：
+`greenmystery screenshot` 會用 PangoCairo + fontconfig 以 96 DPI（1×）渲染 18px 與 21px：
 
 - 多行文本截圖與字元總表（`dist/screens/`）。
 - `dist/acceptance.json` 記錄：字元寬度比例（拉丁半形/全形 = 500/1000 = 1:2）、
@@ -110,9 +110,9 @@ qingjian train               # LoRA 微調（約需 4GB VRAM，1 小時內）
 ## 重新建置
 
 ```bash
-qingjian --force fetch source style seeds   # 依序強制重建
-qingjian hint --blocks 8                     # 更多平行
-qingjian build --full                        # 全字集（~3.3 萬字）
+greenmystery --force fetch source style seeds   # 依序強制重建
+greenmystery hint --blocks 8                     # 更多平行
+greenmystery build --full                        # 全字集（~3.3 萬字）
 ```
 
 ## 授權

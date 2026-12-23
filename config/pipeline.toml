@@ -1,16 +1,16 @@
 # ============================================================
-# 青簡等寬明體（QingJian Mono TC）——管線設定
+# 青玄明體 Mono TC（GreenMystery Mono TC）——管線設定
 # 所有值都是「原創設計配方」，不是抄錄任何受版權字型的外框。
 # ============================================================
 
 [font]
-family_en   = "QingJian Mono TC"     # fontconfig family[0]（omarchy font list 用）
-family_zh   = "青簡等寬明體"
+family_en   = "GreenMystery Mono TC"     # fontconfig family[0]（omarchy font list 用）
+family_zh   = "青玄明體 Mono TC"
 style       = "Regular"
-ps_name     = "QingJianMonoTC-Regular"
+ps_name     = "GreenMysteryMonoTC-Regular"
 version     = "0.1.0"
 vendor      = "QJ  "
-copyright   = "Copyright 2026 The QingJian Project. Font outline is derived from Noto Serif TC (CJK Serif, Copyright 2014-2024 Adobe Systems Incorporated) under the SIL Open Font License 1.1."
+copyright   = "Copyright 2026 The GreenMystery Project. Font outline is derived from Noto Serif TC (CJK Serif, Copyright 2014-2024 Adobe Systems Incorporated) under the SIL Open Font License 1.1."
 license_url = "https://openfontlicense.org"
 upm         = 1000
 
@@ -73,4 +73,4 @@ text = "data/texts/acceptance.txt"
 report = "dist/reports/acceptance.json"
 
 [install]
-fontconfig_dir = "~/.local/share/fonts/qingjian"
+fontconfig_dir = "~/.local/share/fonts/greenmystery"

@@ -3,28 +3,28 @@
 all: fetch source style seeds build screenshot
 
 fetch:
-	PYTHONPATH=src python3 -m qingjian.cli fetch
+	PYTHONPATH=src python3 -m greenmystery.cli fetch
 
 source: fetch
-	PYTHONPATH=src python3 -m qingjian.cli source
+	PYTHONPATH=src python3 -m greenmystery.cli source
 
 style: source
-	PYTHONPATH=src python3 -m qingjian.cli style
+	PYTHONPATH=src python3 -m greenmystery.cli style
 
 seeds: style
-	PYTHONPATH=src python3 -m qingjian.cli seeds
+	PYTHONPATH=src python3 -m greenmystery.cli seeds
 
 hint: style
-	PYTHONPATH=src python3 -m qingjian.cli hint --blocks 4
+	PYTHONPATH=src python3 -m greenmystery.cli hint --blocks 4
 
 build: hint
-	PYTHONPATH=src python3 -m qingjian.cli build
+	PYTHONPATH=src python3 -m greenmystery.cli build
 
 screenshot: build
-	PYTHONPATH=src python3 -m qingjian.cli screenshot
+	PYTHONPATH=src python3 -m greenmystery.cli screenshot
 
 install: build
-	PYTHONPATH=src python3 -m qingjian.cli install --alias
+	PYTHONPATH=src python3 -m greenmystery.cli install --alias
 
 clean:
-	rm -rf run dist/screens dist/QingJianMonoTC-* cache/styled.ttf cache/hinted.ttf cache/noto-tc-source-*.ttf
+	rm -rf run dist/screens dist/GreenMysteryMonoTC-* cache/styled.ttf cache/hinted.ttf cache/noto-tc-source-*.ttf

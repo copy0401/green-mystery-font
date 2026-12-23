@@ -1,4 +1,4 @@
-"""字型風格配方：把結構源變成青簡等寬明體。
+"""字型風格配方：把結構源變成青玄明體 Mono TC。
 
 三步：
 1. 等寬化：半形 500、全形 1000（CJK:Latin = 2:1），全形置中；全形格內縮放至 0.94。
@@ -82,7 +82,7 @@ def scale_glyph(font: TTFont, gname: str, sx: float, sy: float) -> None:
 
 
 def latin_condense(font: TTFont, cfg: PipelineConfig) -> None:
-    """半形拉丁/標點：水平收縮到約 0.94 em 內並水平置中（垂直保持）。"""
+    """半形拉丁/標點：水平收縮並置中，避免小字距過窄。"""
     glyf = font["glyf"]
     hmtx = font["hmtx"]
     cmap = font.getBestCmap()
@@ -105,15 +105,31 @@ def latin_condense(font: TTFont, cfg: PipelineConfig) -> None:
         w = xmax - xmin
         if w <= 0:
             continue
-        # 目標寬度：半形格內保留約 0.9，視字形自然比例微調
-        sx = min(1.0, (half * 0.92) / w)
+        # 目標寬度：半形格內保留約 0.72（大寫 0.60、數字 0.78、標點 0.60），
+        # 避免 12px 小字時拉丁字母擠在一起
+        factor = 0.72
+        if 0x41 <= cp <= 0x5A:      # 大寫
+            factor = 0.60
+        elif 0x30 <= cp <= 0x39:    # 數字
+            factor = 0.78
+        elif (
+            0x21 <= cp <= 0x2F
+            or 0x3A <= cp <= 0x40
+            or 0x5B <= cp <= 0x60
+            or 0x7B <= cp <= 0x7E
+        ):
+            factor = 0.60            # 標點
+        sx = min(1.0, (half * factor) / w)
         xmid = (xmin + xmax) / 2
         pen = TTGlyphPen(None)
         tr = TransformPen(pen, (sx, 0, 0, 1.0, half / 2 - xmid * sx, 0))
-        glyph.draw(pen, glyf)
+        glyph.draw(tr, glyf)
         glyf.glyphs[gname] = pen.glyph()
-        lsb = hmtx[gname][1]
-        hmtx.metrics[gname] = (half, int(lsb * sx))
+        # 縮放後重新置中對稱側軸（避免 460 寬字形貼左側）
+        b = _glyph_bounds(glyf, gname)
+        if b is not None:
+            new_lsb = int((half - (b[2] - b[0])) / 2)
+            hmtx.metrics[gname] = (half, new_lsb)
 
 
 def restyle(font: TTFont, cfg: PipelineConfig) -> None:

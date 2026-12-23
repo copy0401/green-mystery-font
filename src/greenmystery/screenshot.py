@@ -1,8 +1,8 @@
 """1× 截圖可讀性檢查：以 PangoCairo + fontconfig 渲染 18/21 px。
 
 輸出 dist/screens/：
-- qingjian-<size>px.txt.png   （多行文本 1× 截圖）
-- qingjian-<size>px.overview.png（字元表）
+- greenmystery-<size>px.txt.png   （多行文本 1× 截圖）
+- greenmystery-<size>px.overview.png（字元表）
 - report.json（尺寸、行高、對齊、筆畫量測）
 驗證：CJK 全形與 Latin 半形寬度比 2:1、字距柱狀圖、最小字間距。
 """
@@ -122,15 +122,15 @@ def screenshot_report(
     screens.mkdir(parents=True, exist_ok=True)
 
     for size in cfg.acceptance["sizes"]:
-        txt_path = screens / f"qingjian-{size}px.txt.png"
-        ov_path = screens / f"qingjian-{size}px.overview.png"
+        txt_path = screens / f"greenmystery-{size}px.txt.png"
+        ov_path = screens / f"greenmystery-{size}px.overview.png"
         text = cfg.text_for(cfg.acceptance["text"])
         render_pango(text, family, size, txt_path)
         make_overview(family, size, ov_path)
         report["sizes"][str(size)] = {"text_png": str(txt_path), "overview_png": str(ov_path)}
 
     report["spacing"] = check_spacing(font_path)
-    report["images"] = analyze_images([screens / p for p in ["qingjian-18px.txt.png", "qingjian-21px.txt.png"] if (screens / p).exists()])
+    report["images"] = analyze_images([screens / p for p in ["greenmystery-18px.txt.png", "greenmystery-21px.txt.png"] if (screens / p).exists()])
     report_path = out_dir / "acceptance.json"
     report_path.write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")
     print(f"[screenshot] 1× 截圖與報告 → {screens} / {report_path}")

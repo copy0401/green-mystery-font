@@ -1,4 +1,4 @@
-"""種子字形：來源（Noto Serif TC）/ 目標（青簡明體）成對渲染。
+"""種子字形：來源（Noto Serif TC）/ 目標（青玄明體）成對渲染。
 
 產出：
 - data/seeds/png/source/<U+XXXX>.png   （512×512 白底黑字）
@@ -149,8 +149,8 @@ def build_zi2zi_dataset(
 ) -> Path:
     """依 zi2zi-JiT 格式寫出 1024×256 [source|target|ref1|ref2]。"""
     out_dir = out_dir or cfg.root / cfg.model["dataset_dir"]
-    train = out_dir / "train" / "001_QingJian"
-    test = out_dir / "test" / "001_QingJian"
+    train = out_dir / "train" / "001_GreenMystery"
+    test = out_dir / "test" / "001_GreenMystery"
     train.mkdir(parents=True, exist_ok=True)
     test.mkdir(parents=True, exist_ok=True)
 

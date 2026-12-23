@@ -1,15 +1,15 @@
-"""青簡等寬明體管線主程式。
+"""青玄明體 Mono TC管線主程式。
 
 用法範例：
-  qingjian fetch          # 下載 Noto Serif TC 結構源
-  qingjian source         # 實體化 + 補全字集 + 傳承字形
-  qingjian style          # 等寬 + 橫細豎粗風格配方
-  qingjian seeds          # 成對種子字形
-  qingjian hint          # ideohint 12–24ppem（需 Node + 建置 otfcc）
-  qingjian build          # subset + 命名 → dist/*.ttf / *.otf
-  qingjian screenshot     # 1× 截圖可讀性檢查
-  qingjian train          # zi2zi-JiT LoRA 微調（需 GPU，可選）
-  qingjian install        # 安裝到 ~/.local/share/fonts/qingjian
+  greenmystery fetch          # 下載 Noto Serif TC 結構源
+  greenmystery source         # 實體化 + 補全字集 + 傳承字形
+  greenmystery style          # 等寬 + 橫細豎粗風格配方
+  greenmystery seeds          # 成對種子字形
+  greenmystery hint          # ideohint 12–24ppem（需 Node + 建置 otfcc）
+  greenmystery build          # subset + 命名 → dist/*.ttf / *.otf
+  greenmystery screenshot     # 1× 截圖可讀性檢查
+  greenmystery train          # zi2zi-JiT LoRA 微調（需 GPU，可選）
+  greenmystery install        # 安裝到 ~/.local/share/fonts/greenmystery
 """
 from __future__ import annotations
 
@@ -27,6 +27,7 @@ from . import seeds as seeds_mod
 from . import hint as hint_mod
 from . import build as build_mod
 from . import screenshot as screenshot_mod
+from . import prompt as prompt_mod
 
 
 def cmd_fetch(cfg: PipelineConfig, args: argparse.Namespace) -> int:
@@ -74,7 +75,7 @@ def cmd_build(cfg: PipelineConfig, args: argparse.Namespace) -> int:
 
 
 def cmd_screenshot(cfg: PipelineConfig, args: argparse.Namespace) -> int:
-    font = cfg.root / "dist" / "QingJianMonoTC-Regular.ttf"
+    font = cfg.root / "dist" / "GreenMysteryMonoTC-Regular.ttf"
     screenshot_mod.screenshot_report(cfg, font, cfg.root / "dist", force=getattr(args, 'force', False))
     return 0
 
@@ -114,10 +115,20 @@ def cmd_train(cfg: PipelineConfig, args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_prompt(cfg: PipelineConfig, args: argparse.Namespace) -> int:
+    text = prompt_mod.emit(cfg, which=args.kind, lang=args.lang)
+    print(text)
+    # 順手存一份到 docs/
+    out = cfg.root / "docs" / f"prompt-{args.kind}.md"
+    out.write_text("```\n" + text + "\n```\n", encoding="utf-8")
+    print(f"\n# 已存檔：{out}")
+    return 0
+
+
 def cmd_install(cfg: PipelineConfig, args: argparse.Namespace) -> int:
     dest = Path(cfg.install["fontconfig_dir"]).expanduser()
     dest.mkdir(parents=True, exist_ok=True)
-    for f in (cfg.root / "dist").glob("QingJianMonoTC-*.ttf"):
+    for f in (cfg.root / "dist").glob("GreenMysteryMonoTC-*.ttf"):
         shutil.copy(f, dest / f.name)
     conf = cfg.root / "dist" / "fonts.conf"
     user_conf = Path("~/.config/fontconfig/fonts.conf").expanduser()
@@ -152,7 +163,7 @@ def cmd_install(cfg: PipelineConfig, args: argparse.Namespace) -> int:
 
 
 def main(argv: list | None = None) -> int:
-    parser = argparse.ArgumentParser(prog="qingjian", description=__doc__)
+    parser = argparse.ArgumentParser(prog="greenmystery", description=__doc__)
     parser.add_argument("--force", action="store_true", help="強制重建")
     sub = parser.add_subparsers(dest="cmd")
 
@@ -164,6 +175,7 @@ def main(argv: list | None = None) -> int:
         ("hint", "ideohint 12–24ppem"),
         ("build", "subset+命名→dist"),
         ("screenshot", "1× 截圖與報告"),
+        ("prompt", "反推設計提示詞（擴散模型用）"),
         ("train", "zi2zi-JiT 微調（GPU）"),
         ("install", "安裝並設定 fontconfig"),
     ]:
@@ -176,8 +188,12 @@ def main(argv: list | None = None) -> int:
         if name == "build":
             p.add_argument("--charset", choices=["big5-l1", "big5-l1l2"], default="big5-l1")
             p.add_argument("--full", action="store_true", help="產生全字集")
-        if name == "install":
-            p.add_argument("--alias", action="store_true", help="同時把字型加為 monospace 別名")
+        if name == "screenshot":
+            pass
+        if name == "prompt":
+            p.add_argument("--kind", choices=["short", "full", "negative", "zi2zi", "controlnet"],
+                           default="full", help="提示詞種類")
+            p.add_argument("--lang", choices=["en", "zh"], default="en")
 
     args = parser.parse_args(argv)
     cfg = PipelineConfig()
@@ -192,6 +208,7 @@ def main(argv: list | None = None) -> int:
         "hint": cmd_hint,
         "build": cmd_build,
         "screenshot": cmd_screenshot,
+        "prompt": cmd_prompt,
         "train": cmd_train,
         "install": cmd_install,
     }
