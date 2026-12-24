@@ -19,12 +19,21 @@ FONT_WEIGHT = 400
 
 
 def _charset_big5_l1(cfg: PipelineConfig) -> List[str]:
-    """Big5 Level 1（最常用 5401 字）+ 拉丁 + 標點 + 種子字。"""
+    """Big5 Level 1（最常用 5401 字）+ 拉丁 + 標點 + 種子字 + GB2312 常用簡體。"""
     chars = set()
     for hi in range(0xA1, 0xFA):
         for lo in list(range(0x40, 0x7F)) + list(range(0xA1, 0xFF)):
             try:
                 ch = bytes([hi, lo]).decode("big5")
+            except UnicodeDecodeError:
+                continue
+            if ch.isprintable():
+                chars.add(ch)
+    # GB2312 Level 1（簡體常用 3755 字），讓簡體碼位也保留在子集內
+    for hi in range(0xB0, 0xF8):
+        for lo in range(0xA1, 0xFF):
+            try:
+                ch = bytes([hi, lo]).decode("gb2312")
             except UnicodeDecodeError:
                 continue
             if ch.isprintable():

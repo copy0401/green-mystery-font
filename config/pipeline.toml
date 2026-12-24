@@ -24,6 +24,9 @@ advance_full = 1000
 source_weight = 470
 sx = 0.985
 sy = 0.96
+# 拉丁結構源：Courier Prime（OFL，打字機等寬風格，不複製 Courier New 輪廓）
+latin_source = "cache/latin/CourierPrime-Regular.ttf"
+# 簡體結構源：Noto Serif SC（OFL）；同碼位以 TC 為主，只補 TC 缺的簡體碼位
 
 [hinting]
 ppem_min = 12

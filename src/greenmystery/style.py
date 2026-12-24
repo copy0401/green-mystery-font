@@ -120,6 +120,11 @@ def latin_condense(font: TTFont, cfg: PipelineConfig) -> None:
         ):
             factor = 0.60            # 標點
         sx = min(1.0, (half * factor) / w)
+        # 粗細一致化：窄字母（I/J）的主豎筆因水平壓縮影響最小而偏粗，
+        # 將它們的目標寬度因子設更小，讓主豎筆與 E/F/L/T 一致。
+        if cp in (0x49, 0x4A):   # I, J
+            factor = 0.40 if cp == 0x49 else 0.46
+            sx = min(1.0, (half * factor) / w)
         xmid = (xmin + xmax) / 2
         pen = TTGlyphPen(None)
         tr = TransformPen(pen, (sx, 0, 0, 1.0, half / 2 - xmid * sx, 0))
@@ -175,6 +180,105 @@ def set_mono_metrics(cfg: PipelineConfig, font: TTFont) -> None:
     font["gasp"].gaspRange = {0xFFFF: 15}
 
 
+def latin_from_courier(font: TTFont, cfg: PipelineConfig, courier: Path) -> int:
+    """把拉丁/數字/半形標點的字形輪廓換成 Courier Prime（OFL，打字機風格）。
+
+    不複製受版權的 Courier New 輪廓；Courier Prime 是 OFL 1.1 的原創打字機等寬字體，
+    天生 advance = 0.6em、均勻方形襯線，正是「Courier 風格拉丁」的開源結構源。
+    回傳替換的字形數。
+    """
+    src = TTFont(str(courier))
+    src_glyf = src["glyf"]
+    src_hmtx = src["hmtx"]
+    src_cmap = src.getBestCmap()
+    src_order = src.getGlyphOrder()
+
+    scale = font["head"].unitsPerEm / src["head"].unitsPerEm   # 1000/2048
+    # Courier Prime advance 天生 0.6em（1228 @2048 = 600 @1000）。半形格是 500，
+    # 需水平再縮 500/600=0.833，否則輪廓溢出。fit_x 是「整體水平係數」。
+    src_adv = src_hmtx[src_order[0]][0] * scale   # 約 600
+    fit_x = scale * (cfg.font["advance_half"] / src_adv)
+
+    glyf = font["glyf"]
+    cmap = font.getBestCmap()
+    hmtx = font["hmtx"]
+
+    from fontTools.pens.transformPen import TransformPen
+    from fontTools.pens.recordingPen import RecordingPen
+    from fontTools.pens.ttGlyphPen import TTGlyphPen
+
+    def draw_decomposed(glyf_table, name, pen, dx, dy):
+        """递归展开 composite glyph 到 pen（处理 i/j/quotedbl 的元件平移）。"""
+        glyph = glyf_table[name]
+        if glyph.isComposite():
+            for c in glyph.components:
+                draw_decomposed(glyf_table, c.glyphName, pen, dx + c.x, dy + c.y)
+        else:
+            # 非等向：水平 fit_x（縮到 500 格內），垂直 scale（2048->1000）
+            tp = TransformPen(pen, (fit_x, 0, 0, scale, dx * fit_x, dy * scale))
+            glyph.draw(tp, glyf_table)
+
+    replaced = 0
+    for cp, gname in list(cmap.items()):
+        if cp >= 0x2000:
+            continue  # 只換半形
+        if cp in src_cmap:
+            src_name = src_cmap[cp]
+        else:
+            # glyph 名稱一致的話直接用（如 zero/period/comma）
+            src_name = gname if gname in src_order else None
+        if not src_name or src_name not in src_glyf:
+            continue
+        glyph = src_glyf[src_name]
+        if glyph.numberOfContours == 0:
+            continue
+        # 展開 composite（含元件平移）並縮放；最後水平置中到半形格中心 250
+        rec = RecordingPen()
+        draw_decomposed(src_glyf, src_name, rec, 0, 0)
+        from fontTools.pens.boundsPen import BoundsPen
+
+        tmp = TTGlyphPen(src_glyf)
+        for op, args in rec.value:
+            if op == "moveTo":
+                tmp.moveTo(*args)
+            elif op == "lineTo":
+                tmp.lineTo(*args)
+            elif op == "curveTo":
+                tmp.curveTo(*args)
+            elif op == "qCurveTo":
+                tmp.qCurveTo(*args)
+            elif op == "closePath":
+                tmp.closePath()
+        cand = tmp.glyph()
+        bp = BoundsPen(glyf)
+        cand.draw(bp, glyf)
+        if bp.bounds:
+            w = bp.bounds[2] - bp.bounds[0]
+            dx_center = (cfg.font["advance_half"] - w) / 2 - bp.bounds[0]
+            # 把已畫好的輪廓再平移 dx_center 置中
+            pen = TTGlyphPen(glyf)
+            t = TransformPen(pen, (1, 0, 0, 1, dx_center, 0))
+            for op, args in rec.value:
+                if op == "moveTo":
+                    t.moveTo(*args)
+                elif op == "lineTo":
+                    t.lineTo(*args)
+                elif op == "curveTo":
+                    t.curveTo(*args)
+                elif op == "qCurveTo":
+                    t.qCurveTo(*args)
+                elif op == "closePath":
+                    t.closePath()
+            glyf.glyphs[gname] = pen.glyph()
+        else:
+            glyf.glyphs[gname] = cand
+        # 等寬：所有半形 advance 統一 500（glyph 輪廓已在 dx_center 置中）
+        hmtx.metrics[gname] = (cfg.font["advance_half"], 0)
+        replaced += 1
+    print(f"[style] 拉丁/數字/標點已替換為 Courier Prime 風格：{replaced} 個字形")
+    return replaced
+
+
 def apply_style(cfg: PipelineConfig, src: Path, out: Path, force: bool = False) -> Path:
     if out.exists() and not force:
         return out
@@ -182,7 +286,13 @@ def apply_style(cfg: PipelineConfig, src: Path, out: Path, force: bool = False) 
     font["glyf"].glyphOrder = list(font.getGlyphOrder())
     restyle(font, cfg)
     make_halfwidth_advance(cfg, font, dict(font.getBestCmap()))
-    latin_condense(font, cfg)
+    courier = cfg.root / cfg.style.get("latin_source", "cache/latin/CourierPrime-Regular.ttf")
+    courier_used = False
+    if courier.exists():
+        courier_used = latin_from_courier(font, cfg, courier) > 0
+    if not courier_used:
+        # 沒有 Courier 來源時才做水平壓縮（避免 Courier 等寬字形被二次壓窄）
+        latin_condense(font, cfg)
     set_mono_metrics(cfg, font)
     font._tableCache = {}
     font.save(out, reorderTables=False)

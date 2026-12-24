@@ -26,13 +26,13 @@ def short_prompt(cfg: PipelineConfig, lang: str = "en") -> str:
         return (
             "螢幕優化繁體中文等寬明體：CJK 全形 1000、拉丁半形 500（2:1）；"
             "橫細豎粗、三角襯線；12–24ppem 網格化可讀、12px 清晰；"
-            "傳承字形靑旣爲。"
+            "傳承字形靑旣爲；fontconfig spacing=100（等寬），適配 omarchy 外觀。"
         )
     return (
         "Screen-optimized Traditional Chinese monospaced Ming (Song) typeface: "
         "CJK full-width 1000 / Latin half-width 500 (2:1); thin horizontal, thick vertical "
         "strokes; triangular serifs; grid-fitted for 12-24ppem and crisp at 12px; "
-        "orthodox glyph forms 靑 旣 爲."
+        "orthodox glyph forms 靑 旣 爲; fontconfig spacing=100 (monospace) for omarchy UI."
     )
 
 
@@ -49,11 +49,13 @@ def full_prompt(cfg: PipelineConfig, lang: str = "en") -> str:
             "筆畫：橫細豎粗；橫筆輕、豎筆重；收筆為小三角襯線，轉角硬挺方正。\n"
             f"母版：結構取自 Noto Serif TC（OFL），重量 {st['source_weight']}；"
             f"非等向縮放 sx={st['sx']} / sy={st['sy']} 把橫畫再削細、豎畫維持粗壯。\n"
-            f"拉丁字距：大寫 {latin['upper']}、小寫 {latin['lower']}、數字 {latin['digit']}、"
-            f"標點 {latin['punct']}（以半形格比例計），左右側軸對稱，12px 不互相黏連。\n"
+            "拉丁：採用 Courier Prime（OFL 打字機等寬）之開源結構源，"
+            "方形襯線、均勻筆畫，替換進字型並縮放至半形格 500 內置中；\n"
             "字形：使用傳承字形「靑 旣 爲」（青既為 的異體），保留傳統部件筆順與結體。\n"
             "可讀性：為 12–24 ppem 小字網格最佳化，字腔開闊、筆畫節奏均一、黑度平均，"
             "18px 與 21px 螢幕上需清晰可辨。\n"
+            "系統整合：post.isFixedPitch=1、OS/2.panose.bProportion=9，fontconfig 判定為 "
+            "spacing=100（等寬），可作為 omarchy 外觀字體。\n"
             "輸出：單字黑字白底樣本，輪廓乾淨、無裝飾、無斷裂。"
         )
     return (
@@ -66,8 +68,10 @@ def full_prompt(cfg: PipelineConfig, lang: str = "en") -> str:
         "Strokes: thin horizontals, thick verticals; small triangular serifs; crisp "
         "right-angle corners; even stroke rhythm and flat ink texture.\n"
         f"Master: structure derived from Noto Serif TC (OFL) at weight {st['source_weight']}, "
-        f"anisotropically scaled sx={st['sx']} / sy={st['sy']} to slim horizontals further "
+        "anisotropically scaled sx={st['sx']} / sy={st['sy']} to slim horizontals further "
         "while keeping verticals heavy.\n"
+        "Latin: open-source structural source is Courier Prime (OFL typewriter mono) -- "
+        "square slab serifs, even strokes, baked into the font at half-width 500.\n"
         f"Latin spacing: uppercase {latin['upper']}, lowercase {latin['lower']}, "
         f"digit {latin['digit']}, punctuation {latin['punct']} of the half-cell, "
         "symmetric sidebearings, no collision at 12px.\n"

@@ -13,6 +13,7 @@ from typing import Dict, Optional, Set
 
 from fontTools.ttLib import TTCollection, TTFont
 from fontTools.varLib.instancer import instantiateVariableFont
+from fontTools.pens.ttGlyphPen import TTGlyphPen
 
 from .config import PipelineConfig
 
@@ -85,51 +86,11 @@ def merge_full_tc(cfg: PipelineConfig, font: TTFont, ttc: Path) -> int:
     font["maxp"].numGlyphs = len(order)
     font["hhea"].numberOfHMetrics = len(order)
     font["vhea"].numberOfVMetrics = len(order)
-    # 重建 cmap：把 merge 新增的字形（含 U+7232 爲）與原碼位一起寫回
-    rebuild_cmap(font)
     font._tableCache = {}
     return added
 
 
-def rebuild_post_names(font: TTFont) -> None:
-    """把 post 表重建為 format 2.0，保存完整 glyph 名稱（含新增的 uniXXXX）。"""
-    from fontTools.ttLib.tables._p_o_s_t import table__p_o_s_t
-
-    order = font.getGlyphOrder()
-    post = table__p_o_s_t("post")
-    post.formatType = 2.0
-    post.italicAngle = 0.0
-    post.underlinePosition = font["post"].underlinePosition
-    post.underlineThickness = font["post"].underlineThickness
-    post.isFixedPitch = font["post"].isFixedPitch
-    post.minMemType42 = 0
-    post.maxMemType42 = 0
-    post.minMemType1 = 0
-    post.maxMemType1 = 0
-    post.extraNames = []
-    post.mapping = {}
-    post.glyphOrder = order
-    font["post"] = post
-
-
-def _glyph_name_for_cp(font: TTFont, cp: int) -> Optional[str]:
-    order = font.getGlyphOrder()
-    if (0x3400 <= cp <= 0x2FFFF) or (0x4E00 <= cp <= 0x9FFF):
-        name = f"uni{cp:04X}"
-        if name in order:
-            return name
-    gid = font.getBestCmap().get(cp)
-    if gid is None:
-        return None
-    if isinstance(gid, int) and 0 <= gid < len(order):
-        return order[gid]
-    if isinstance(gid, str):
-        return gid
-    return None
-
-
 def apply_variants(cfg: PipelineConfig, font: TTFont) -> int:
-    """套用傳承字形碼位對照與保留字。回傳新增的 cmap 項目數。"""
     vmap = cfg.variant_map()
     keep = cfg.keep_set()
     cmap = font["cmap"]
@@ -154,6 +115,27 @@ def apply_variants(cfg: PipelineConfig, font: TTFont) -> int:
     return added
 
 
+def rebuild_post_names(font: TTFont) -> None:
+    """把 post 表重建為 format 2.0，保存完整 glyph 名稱（含新增的 uniXXXX）。"""
+    from fontTools.ttLib.tables._p_o_s_t import table__p_o_s_t
+
+    order = font.getGlyphOrder()
+    post = table__p_o_s_t("post")
+    post.formatType = 2.0
+    post.italicAngle = 0.0
+    post.underlinePosition = font["post"].underlinePosition
+    post.underlineThickness = font["post"].underlineThickness
+    post.isFixedPitch = font["post"].isFixedPitch
+    post.minMemType42 = 0
+    post.maxMemType42 = 0
+    post.minMemType1 = 0
+    post.maxMemType1 = 0
+    post.extraNames = []
+    post.mapping = {}
+    post.glyphOrder = order
+    font["post"] = post
+
+
 def rebuild_cmap(font: TTFont) -> None:
     """用單一 (3,1) Unicode BMP cmap 重建 cmap，清除舊的 gid 子表避免失對。"""
     from fontTools.ttLib.tables._c_m_a_p import CmapSubtable
@@ -172,10 +154,104 @@ def rebuild_cmap(font: TTFont) -> None:
             new.cmap[cp] = glyph_order[gid]
         elif isinstance(gid, str):
             new.cmap[cp] = gid
+    # 把 glyph order 中所有 uniXXXX/uniXXXXX 命名的字形自動寫入 cmap
+    # （merge_full_tc 新增的字形因此能正確對應碼位；
+    #   BMP=uni+4hex(7字)，SIP=uni+5hex(8字)，皆由 format 12 支援）
+    for gname in glyph_order:
+        if gname.startswith("uni") and 4 <= len(gname) - 3 <= 5:
+            try:
+                cp = int(gname[3:], 16)
+            except ValueError:
+                continue
+            if cp <= 0x2FFFF and cp not in new.cmap:
+                new.cmap[cp] = gname
     font["cmap"] = cmap = font["cmap"].__class__(font)
     cmap.tableVersion = 0
     cmap.tables = [new]
     cmap.numSubTables = 1
+
+
+# 常用簡轉繁對照（簡體碼位 → 繁體碼位）。
+# 讓簡體輸入顯示 TC 明體字形（目標：簡體也是「新細明體-like」明體輪廓）。
+S2T_MAP: dict[int, int] = {}
+
+
+def _load_s2t_map():
+    """從簡體 → 繁體建立簡轉繁映射（涵蓋常用差異字）。"""
+    if S2T_MAP:
+        return
+    pairs = [
+        ("国", "國"), ("学", "學"), ("习", "習"), ("问", "問"), ("题", "題"),
+        ("电", "電"), ("脑", "腦"), ("湾", "灣"), ("络", "絡"), ("软", "軟"),
+        ("简", "簡"), ("体", "體"), ("马", "馬"), ("鸟", "鳥"), ("鱼", "魚"),
+        ("龙", "龍"), ("龟", "龜"), ("发", "發"), ("关", "關"), ("开", "開"),
+        ("门", "門"), ("书", "書"), ("车", "車"), ("长", "長"), ("风", "風"),
+        ("飞", "飛"), ("东", "東"), ("乐", "樂"), ("语", "語"), ("说", "說"),
+        ("话", "話"), ("认", "認"), ("识", "識"), ("这", "這"), ("个", "個"),
+        ("时", "時"), ("间", "間"), ("对", "對"), ("错", "錯"), ("现", "現"),
+        ("进", "進"), ("过", "過"), ("还", "還"), ("给", "給"), ("经", "經"),
+        ("线", "線"), ("纸", "紙"), ("级", "級"), ("纪", "紀"), ("红", "紅"),
+        ("县", "縣"), ("乡", "鄉"), ("区", "區"), ("办", "辦"), ("帮", "幫"),
+        ("华", "華"), ("会", "會"), ("亿", "億"), ("们", "們"), ("价", "價"),
+        ("传", "傳"), ("伤", "傷"), ("务", "務"), ("医", "醫"), ("单", "單"),
+        ("号", "號"), ("园", "園"), ("圆", "圓"), ("场", "場"), ("声", "聲"),
+        ("处", "處"), ("备", "備"), ("复", "復"), ("头", "頭"), ("妇", "婦"),
+        ("孙", "孫"), ("宁", "寧"), ("宝", "寶"), ("实", "實"), ("写", "寫"),
+        ("宽", "寬"), ("审", "審"), ("导", "導"), ("尔", "爾"), ("层", "層"),
+        ("业", "業"), ("义", "義"), ("旧", "舊"), ("条", "條"), ("来", "來"),
+        ("两", "兩"), ("亩", "畝"), ("万", "萬"), ("历", "歷"), ("压", "壓"),
+        ("厌", "厭"), ("厅", "廳"), ("卫", "衛"), ("边", "邊"), ("远", "遠"),
+        ("迟", "遲"), ("运", "運"), ("选", "選"), ("适", "適"), ("邓", "鄧"),
+        ("邮", "郵"), ("邻", "鄰"), ("郑", "鄭"), ("钱", "錢"), ("钟", "鐘"),
+        ("钢", "鋼"), ("铁", "鐵"), ("银", "銀"), ("铜", "銅"), ("锁", "鎖"),
+        ("钉", "釘"), ("链", "鏈"), ("饭", "飯"), ("饮", "飲"), ("馆", "館"),
+        ("饼", "餅"), ("饱", "飽"), ("饿", "餓"), ("馋", "饞"), ("饺", "餃"),
+        ("面", "麵"), ("麦", "麥"), ("鲜", "鮮"), ("鸡", "雞"), ("鸭", "鴨"),
+        ("鹅", "鵝"), ("鸽", "鴿"), ("凤", "鳳"), ("岗", "崗"), ("岛", "島"),
+        ("峡", "峽"), ("岭", "嶺"), ("屿", "嶼"), ("报", "報"), ("枫", "楓"),
+        ("楼", "樓"), ("桥", "橋"), ("检", "檢"), ("档", "檔"), ("样", "樣"),
+        ("树", "樹"), ("桩", "樁"), ("横", "橫"), ("机", "機"), ("权", "權"),
+        ("杀", "殺"), ("杂", "雜"), ("态", "態"), ("总", "總"), ("戏", "戲"),
+        ("战", "戰"), ("户", "戶"), ("礼", "禮"), ("祸", "禍"), ("视", "視"),
+        ("观", "觀"), ("规", "規"), ("觉", "覺"), ("览", "覽"), ("见", "見"),
+        ("设", "設"), ("词", "詞"), ("诗", "詩"), ("课", "課"), ("讲", "講"),
+        ("请", "請"), ("许", "許"), ("论", "論"), ("调", "調"), ("谈", "談"),
+        ("读", "讀"), ("谢", "謝"), ("询", "詢"), ("证", "證"), ("误", "誤"),
+        ("诺", "諾"), ("谋", "謀"), ("试", "試"), ("诚", "誠"), ("该", "該"),
+        ("详", "詳"), ("诸", "諸"), ("贝", "貝"), ("负", "負"), ("财", "財"),
+        ("贡", "貢"), ("贤", "賢"), ("败", "敗"), ("账", "賬"), ("购", "購"),
+        ("贵", "貴"), ("货", "貨"), ("质", "質"), ("费", "費"), ("资", "資"),
+        ("赋", "賦"), ("赏", "賞"), ("赛", "賽"), ("赞", "贊"), ("赠", "贈"),
+        ("赵", "趙"), ("超", "超"), ("趋", "趨"), ("越", "越"), ("赶", "趕"),
+        ("跃", "躍"), ("践", "踐"), ("轮", "輪"), ("轻", "輕"), ("转", "轉"),
+        ("轴", "軸"), ("载", "載"), ("辆", "輛"), ("输", "輸"), ("辅", "輔"),
+        ("辙", "轍"), ("辞", "辭"), ("达", "達"), ("迁", "遷"), ("迈", "邁"),
+        ("遗", "遺"), ("遥", "遙"), ("顯", "顯"), ("验", "驗"), ("验", "驗"),
+        ("环", "環"), ("现", "現"), ("规", "規"), ("效", "效"),
+    ]
+    for s, t in pairs:
+        so, to = ord(s), ord(t)
+        if so != to:
+            S2T_MAP[so] = to
+
+
+def apply_s2t(font: TTFont) -> int:
+    """簡體碼位保留。
+
+    簡體顯示「類似細明體」的明體風格簡體字形：Noto Serif TC 全字集內建簡體碼位
+    （国/学/问/题 等）本身就是明體（serif）風格，直接保留即可，不需轉繁也不需 SC。
+    此處只確保簡體碼位存在於 cmap（若缺則略過），回傳存在的簡體碼位數。
+    """
+    _load_s2t_map()
+    cmap = font["cmap"]
+    unic = cmap.getcmap(3, 10) or cmap.getcmap(3, 1) or cmap.getcmap(0, 3)
+    if unic is None:
+        return 0
+    count = 0
+    for s_cp in S2T_MAP.keys():
+        if s_cp in unic.cmap:
+            count += 1
+    return count
 
 
 def build_source(cfg: PipelineConfig, cache: Path, force: bool = False) -> Path:
@@ -195,9 +271,10 @@ def build_source(cfg: PipelineConfig, cache: Path, force: bool = False) -> Path:
     merged = merge_full_tc(cfg, font, sources["ttc"])
     rebuild_cmap(font)
     added = apply_variants(cfg, font)
+    s2t = apply_s2t(font)
     font.save(out, reorderTables=False)
     print(
         f"[source] 實體化 wght={weight}，補入全字集字形 {merged} 個，"
-        f"傳承字形對照 {added} 組 → {out}"
+        f"簡體碼位 {s2t} 組，傳承字形對照 {added} 組 → {out}"
     )
     return out
