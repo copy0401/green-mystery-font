@@ -28,6 +28,7 @@ from . import hint as hint_mod
 from . import build as build_mod
 from . import screenshot as screenshot_mod
 from . import prompt as prompt_mod
+from . import nerd as nerd_mod
 
 
 def cmd_fetch(cfg: PipelineConfig, args: argparse.Namespace) -> int:
@@ -77,6 +78,13 @@ def cmd_build(cfg: PipelineConfig, args: argparse.Namespace) -> int:
 def cmd_screenshot(cfg: PipelineConfig, args: argparse.Namespace) -> int:
     font = cfg.root / "dist" / "GreenMysteryMonoTC-Regular.ttf"
     screenshot_mod.screenshot_report(cfg, font, cfg.root / "dist", force=getattr(args, 'force', False))
+    return 0
+
+
+def cmd_nerd(cfg: PipelineConfig, args: argparse.Namespace) -> int:
+    base = cfg.root / "dist" / "GreenMysteryMonoTC-Regular.ttf"
+    out = nerd_mod.build_nerd(cfg, base, force=getattr(args, 'force', False))
+    print(f"[nerd] → {out}")
     return 0
 
 
@@ -130,6 +138,8 @@ def cmd_install(cfg: PipelineConfig, args: argparse.Namespace) -> int:
     dest.mkdir(parents=True, exist_ok=True)
     for f in (cfg.root / "dist").glob("GreenMysteryMonoTC-*.ttf"):
         shutil.copy(f, dest / f.name)
+    for f in (cfg.root / "dist").glob(nerd_mod.NERD_FILENAME):
+        shutil.copy(f, dest / f.name)
     conf = cfg.root / "dist" / "fonts.conf"
     user_conf = Path("~/.config/fontconfig/fonts.conf").expanduser()
     if args.alias:
@@ -175,6 +185,7 @@ def main(argv: list | None = None) -> int:
         ("hint", "ideohint 12–24ppem"),
         ("build", "subset+命名→dist"),
         ("screenshot", "1× 截圖與報告"),
+        ("nerd", "產生 Nerd Fonts 變體"),
         ("prompt", "反推設計提示詞（擴散模型用）"),
         ("train", "zi2zi-JiT 微調（GPU）"),
         ("install", "安裝並設定 fontconfig"),
@@ -210,6 +221,7 @@ def main(argv: list | None = None) -> int:
         "hint": cmd_hint,
         "build": cmd_build,
         "screenshot": cmd_screenshot,
+        "nerd": cmd_nerd,
         "prompt": cmd_prompt,
         "train": cmd_train,
         "install": cmd_install,

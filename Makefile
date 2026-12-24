@@ -1,4 +1,4 @@
-.PHONY: all fetch source style seeds hint build screenshot install clean
+.PHONY: all fetch source style seeds hint build screenshot nerd install clean
 
 all: fetch source style seeds build screenshot
 
@@ -23,8 +23,11 @@ build: hint
 screenshot: build
 	PYTHONPATH=src python3 -m greenmystery.cli screenshot
 
+nerd: build
+	PYTHONPATH=src python3 -m greenmystery.cli nerd
+
 install: build
 	PYTHONPATH=src python3 -m greenmystery.cli install --alias
 
 clean:
-	rm -rf run dist/screens dist/GreenMysteryMonoTC-* cache/styled.ttf cache/hinted.ttf cache/noto-tc-source-*.ttf
+	rm -rf run dist/screens dist/GreenMysteryMonoTC-* dist/GreenMysteryMonoTCNerdFont-* cache/styled.ttf cache/hinted.ttf cache/noto-tc-source-*.ttf

@@ -54,38 +54,52 @@ def _in_han_range(cp: int) -> bool:
     )
 
 
-def merge_full_tc(cfg: PipelineConfig, font: TTFont, ttc: Path) -> int:
-    """把 Noto Serif CJK TC 中、VF 缺少的漢字碼位補進 font。回傳補入數。"""
-    full = find_tc_face(ttc)
-    vf_cmap = font.getBestCmap()
-    missing: Dict[int, str] = {
-        cp: g for cp, g in full.getBestCmap().items() if cp not in vf_cmap and _in_han_range(cp)
-    }
+HANGUL_RANGES = [
+    (0x1100, 0x11FF),  # Hangul Jamo
+    (0x3130, 0x318F),  # Hangul Compatibility Jamo
+    (0xA960, 0xA97F),  # Hangul Jamo Extended-A
+    (0xAC00, 0xD7A3),  # Hangul Syllables
+    (0xD7B0, 0xD7FF),  # Hangul Jamo Extended-B
+    (0xFFA0, 0xFFDC),  # Halfwidth Hangul
+]
 
+
+def _is_hangul(cp: int) -> bool:
+    return any(lo <= cp <= hi for lo, hi in HANGUL_RANGES)
+
+
+def _merge_missing_from_face(
+    font: TTFont, src: TTFont, missing: Dict[int, str]
+) -> int:
+    """把 src(CFF) 的 missing 碼位以 quadratic 輪廓加入 font，回傳加入數。"""
     order = list(font.getGlyphOrder())
+    order_set = set(order)
     glyf = font["glyf"]
     hmtx = font["hmtx"]
     vmtx = font["vmtx"]
+    src_hmtx = src["hmtx"]
 
     added = 0
     for cp, gname in sorted(missing.items()):
         new_name = f"uni{cp:04X}"
-        if new_name in order:
+        if new_name in order_set:
+            # 名稱已存在（由 rebuild_cmap 的 uniXXXX 自動對應處理）
             added += 1
             continue
-        glyph = _cu2qu_glyph(full, gname)
+        glyph = _cu2qu_glyph(src, gname)
         if glyph.numberOfContours > 0:
             glyph.recalcBounds(glyf)
-            lsb = glyph.xMin
+            lsb = int(glyph.xMin)
         else:
             lsb = 0
         glyf.glyphs[new_name] = glyph
-        hmtx.metrics[new_name] = (full["hmtx"][gname][0], lsb)
+        hmtx.metrics[new_name] = (src_hmtx[gname][0], lsb)
         vmtx.metrics[new_name] = (1000, 0)
         order.append(new_name)
+        order_set.add(new_name)
         added += 1
 
-    # 依序：先設定完整 glyph order（glyf 會被 setGlyphOrder 重置為空），再填資料
+    # 更新完整 glyph order；setGlyphOrder 會同步 glyf 的 glyphOrder
     font.setGlyphOrder(order)
     glyf.glyphOrder = order
     font["maxp"].numGlyphs = len(order)
@@ -93,6 +107,29 @@ def merge_full_tc(cfg: PipelineConfig, font: TTFont, ttc: Path) -> int:
     font["vhea"].numberOfVMetrics = len(order)
     font._tableCache = {}
     return added
+
+
+def merge_full_tc(cfg: PipelineConfig, font: TTFont, ttc: Path) -> int:
+    """把 Noto Serif CJK TC 中、VF 缺少的漢字碼位補進 font。回傳補入數。"""
+    full = find_tc_face(ttc)
+    vf_cmap = font.getBestCmap()
+    missing: Dict[int, str] = {
+        cp: g for cp, g in full.getBestCmap().items() if cp not in vf_cmap and _in_han_range(cp)
+    }
+    return _merge_missing_from_face(font, full, missing)
+
+
+def merge_full_kr(cfg: PipelineConfig, font: TTFont, ttc: Path) -> int:
+    """把 Noto Serif CJK KR 的諺文（音節、Jamo、相容 Jamo、半形）補進 font。
+
+    TC face 本身沒有諺文音節；KR face 有完整 11,172 音節與 Jamo，屬 OFL 1.1。
+    """
+    kr = find_tc_face(ttc, "Noto Serif CJK KR")
+    have = font.getBestCmap()
+    missing: Dict[int, str] = {
+        cp: g for cp, g in kr.getBestCmap().items() if cp not in have and _is_hangul(cp)
+    }
+    return _merge_missing_from_face(font, kr, missing)
 
 
 def apply_variants(cfg: PipelineConfig, font: TTFont) -> int:
@@ -274,12 +311,13 @@ def build_source(cfg: PipelineConfig, cache: Path, force: bool = False) -> Path:
 
     font = instantiate_source(cfg, sources["vf"], weight)
     merged = merge_full_tc(cfg, font, sources["ttc"])
+    merged_kr = merge_full_kr(cfg, font, sources["ttc"])
     rebuild_cmap(font)
     added = apply_variants(cfg, font)
     s2t = apply_s2t(font)
     font.save(out, reorderTables=False)
     print(
-        f"[source] 實體化 wght={weight}，補入全字集字形 {merged} 個，"
+        f"[source] 實體化 wght={weight}，補入漢字字形 {merged} 個、韓文諺文字形 {merged_kr} 個，"
         f"簡體碼位 {s2t} 組，傳承字形對照 {added} 組 → {out}"
     )
     return out

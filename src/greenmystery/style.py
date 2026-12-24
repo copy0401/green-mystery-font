@@ -22,9 +22,59 @@ CJK_RANGES = [
     (0x3300, 0x9FFF), (0xF900, 0xFAFF), (0x20000, 0x2FFFF),
 ]
 
+# 韓文諺文：一律視為全形（1000）在等寬格內呈現。
+HANGUL_RANGES = [
+    (0x1100, 0x11FF),  # Hangul Jamo
+    (0x3130, 0x318F),  # Hangul Compatibility Jamo
+    (0xA960, 0xA97F),  # Hangul Jamo Extended-A
+    (0xAC00, 0xD7A3),  # Hangul Syllables
+    (0xD7B0, 0xD7FF),  # Hangul Jamo Extended-B
+    (0xFFA0, 0xFFDC),  # Halfwidth Hangul（Noto KR 內為全形輪廓，統一當全形處理）
+]
+
 
 def _is_cjk(cp: int) -> bool:
     return any(lo <= cp <= hi for lo, hi in CJK_RANGES)
+
+
+def _is_hangul(cp: int) -> bool:
+    return any(lo <= cp <= hi for lo, hi in HANGUL_RANGES)
+
+
+def _is_full_cp(cp: int) -> bool:
+    """全形/雙格寬度碼位：CJK/假名/諺文等，advance 固定 1000。"""
+    return _is_cjk(cp) or _is_hangul(cp)
+
+
+def normalize_fullwidth_hangul(font: TTFont, cfg: PipelineConfig) -> None:
+    """把 Noto KR 的 966 格諺文字形平移到 1000 全形格中央並改 advance=1000。
+
+    只做水平平移 (full - adv)/2，不改輪廓比例；多個碼位共用同一字形時只做一次。
+    """
+    full = cfg.font["advance_full"]
+    glyf = font["glyf"]
+    hmtx = font["hmtx"]
+    cmap = font.getBestCmap()
+    seen = set()
+    for cp, gname in cmap.items():
+        if not _is_hangul(cp) or gname in seen or gname not in glyf:
+            continue
+        seen.add(gname)
+        adv, lsb = hmtx.metrics[gname]
+        if adv == 0 or adv == full:
+            continue
+        glyph = glyf[gname]
+        if glyph.numberOfContours == 0:
+            hmtx.metrics[gname] = (full, lsb)
+            continue
+        dx = (full - adv) / 2.0
+        pen = TTGlyphPen(None)
+        tr = TransformPen(pen, (1, 0, 0, 1, dx, 0))
+        glyph.draw(tr, glyf)
+        new_glyph = pen.glyph()
+        glyf.glyphs[gname] = new_glyph
+        new_glyph.recalcBounds(glyf)
+        hmtx.metrics[gname] = (full, int(new_glyph.xMin) if hasattr(new_glyph, "xMin") else lsb)
 
 
 def _glyph_names(cmap: Dict[int, str]) -> Set[str]:
@@ -40,10 +90,13 @@ def make_halfwidth_advance(cfg: PipelineConfig, font: TTFont, out_cmap: Dict[int
     order = font.getGlyphOrder()
     for cp, gname in out_cmap.items():
         advance = hmtx[gname][0]
-        if cp < 0x2000:
-            # 半形（Latin、標點等）一律 500
-            hmtx.metrics[gname] = (half, hmtx[gname][1])
-        elif advance < half:
+        if advance == 0:
+            # 零寬組合記號（如 U+3099/U+309A 濁點）維持 0 寬
+            continue
+        if _is_full_cp(cp) or advance >= full:
+            hmtx.metrics[gname] = (full, hmtx[gname][1])
+        elif cp < 0x2000 or advance < half:
+            # 半形（Latin、半形假名、標點等）一律 500
             hmtx.metrics[gname] = (half, hmtx[gname][1])
     # 把所有 advance 收斂到 {half, full}
     for gname, (adv, lsb) in list(hmtx.metrics.items()):
@@ -147,7 +200,7 @@ def restyle(font: TTFont, cfg: PipelineConfig) -> None:
     sy = cfg.style["sy"]
     cmap = font.getBestCmap()
     # 以字形為單位只縮放一次（多個碼位可能共用同一字形，例如 青/靑）
-    scaled = {cmap[cp] for cp in cmap if _is_cjk(cp)}
+    scaled = {cmap[cp] for cp in cmap if _is_full_cp(cp)}
     for gname in scaled:
         scale_glyph(font, gname, sx, sy)
     # 其他全形符號（如 U+3000 全形空格）也只縮一次
@@ -307,6 +360,7 @@ def apply_style(cfg: PipelineConfig, src: Path, out: Path, force: bool = False) 
         return out
     font = TTFont(str(src))
     font["glyf"].glyphOrder = list(font.getGlyphOrder())
+    normalize_fullwidth_hangul(font, cfg)
     restyle(font, cfg)
     make_halfwidth_advance(cfg, font, dict(font.getBestCmap()))
     courier = cfg.root / cfg.style.get("latin_source", "cache/latin/CourierPrime-Regular.ttf")

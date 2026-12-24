@@ -18,8 +18,24 @@ from .config import PipelineConfig
 FONT_WEIGHT = 400
 
 
+# 日文（平假名/片假名/濁點/長音/半形片假名）、韓文（諺文音節/Jamo/相容 Jamo/半形）、
+# 全形表單；讓預設子集在日、韓文輸入時不缺字。
+EXTRA_RANGES = [
+    (0x3040, 0x30FF),  # Hiragana + Katakana（含 ー、・、゛、゜、ヽ、ヾ、ヴ、ヵ、ヶ）
+    (0x31F0, 0x31FF),  # Katakana Phonetic Extensions
+    (0xFF01, 0xFF5E),  # Fullwidth forms（！～ 等）
+    (0xFF61, 0xFF9F),  # Halfwidth katakana + punctuation（｡｢｣､･ｦ…ﾟ）
+    (0x1100, 0x11FF),  # Hangul Jamo
+    (0x3130, 0x318F),  # Hangul Compatibility Jamo
+    (0xA960, 0xA97F),  # Hangul Jamo Extended-A
+    (0xAC00, 0xD7A3),  # Hangul Syllables（11,172 音節）
+    (0xD7B0, 0xD7FF),  # Hangul Jamo Extended-B
+    (0xFFA0, 0xFFDC),  # Halfwidth Hangul
+]
+
+
 def _charset_big5_l1(cfg: PipelineConfig) -> List[str]:
-    """Big5 全字集 + GBK 漢字（含 GB2312 全部簡體）+ 拉丁 + 標點 + 種子字。"""
+    """Big5 全字集 + GBK 漢字 + 日文假名 + 韓文諺文 + 拉丁/標點 + 種子字。"""
     chars = set()
     for hi in range(0xA1, 0xFA):
         for lo in list(range(0x40, 0x7F)) + list(range(0xA1, 0xFF)):
@@ -45,6 +61,9 @@ def _charset_big5_l1(cfg: PipelineConfig) -> List[str]:
             chars.add(chr(cp))
         except ValueError:
             continue
+    # 日文、韓文、全形表單
+    for lo, hi in EXTRA_RANGES:
+        chars.update(chr(cp) for cp in range(lo, hi + 1))
     # 種子與傳承字形
     seed_text = (cfg.root / cfg.seeds["chars"]).read_text(encoding="utf-8")
     chars.update(seed_text)
