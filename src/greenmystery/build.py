@@ -82,6 +82,7 @@ def set_names(font: TTFont, cfg: PipelineConfig) -> None:
     font["name"].setName(f["family_en"], 16, 3, 1, 0x409)
     font["name"].setName("Regular", 17, 3, 1, 0x409)
     font["name"].setName(f["version"], 5, 3, 1, 0x409)
+    font["name"].setName(f"{f['version']};{f['vendor'].strip()};{f['ps_name']}", 3, 3, 1, 0x409)
     font["name"].setName(f["license_url"], 13, 3, 1, 0x409)
     font["name"].setName(f["license_url"], 13, 3, 1, 0x404)
     font["OS/2"].usWeightClass = FONT_WEIGHT

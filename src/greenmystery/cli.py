@@ -183,6 +183,8 @@ def main(argv: list | None = None) -> int:
         p.add_argument("--force", action="store_true")
         if name == "seeds":
             p.add_argument("--zi2zi", action="store_true", help="同時建立 zi2zi-JiT 資料集")
+        if name == "install":
+            p.add_argument("--alias", action="store_true", help="把 monospace 等 alias 指向本字型")
         if name == "hint":
             p.add_argument("--blocks", type=int, default=4, help="平行處理數（預設 4）")
         if name == "build":
