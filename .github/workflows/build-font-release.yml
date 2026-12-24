@@ -1,0 +1,85 @@
+name: build-font-release
+
+# 打 tag（v*）時自動建字型並上傳到對應 Release
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+env:
+  PYTHONPATH: src
+
+jobs:
+  build:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install system deps
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            fontforge nodejs npm zip fontconfig pango1.0-tools \
+            libglib2.0-0 libpango-1.0-0
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install python deps
+        run: pip install -e .
+
+      - name: Build otfcc (if needed)
+        run: |
+          if [ ! -f cache/tools/otfcc/bin/otfccdump ]; then
+            chmod +x cache/tools/src/premake/premake5
+            cd cache/tools/src/otfcc-0.10.4
+            ../premake/premake5 gmake
+            make config=release_x64 -j "$(nproc)"
+            mkdir -p ../../otfcc/bin
+            cp bin/release-x64/otfccdump bin/release-x64/otfccbuild ../../otfcc/bin/
+          fi
+
+      - name: Fetch structure sources
+        run: greenmystery fetch
+
+      - name: Source (instantiate + merge + variants)
+        run: greenmystery source --force
+
+      - name: Style (mono metrics + restyle)
+        run: greenmystery style --force
+
+      - name: Hint (ideohint 12-24ppem, 8 blocks)
+        run: greenmystery hint --blocks 8 --force
+
+      - name: Build dist (TTF + OTF)
+        run: greenmystery build --force
+
+      - name: Nerd Fonts variant
+        run: greenmystery nerd --force
+
+      # 截圖用 pango+fontconfig，需先裝進本機字型目錄讓 pango 找得到
+      - name: Install fonts (for screenshot)
+        run: greenmystery install
+
+      - name: Screenshot + acceptance
+        run: greenmystery screenshot --force
+
+      - name: Tests
+        run: pytest -q tests
+
+      - name: Package release assets
+        run: bash scripts/release-assets.sh
+
+      - name: Create GitHub Release and upload
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          gh release create "$TAG" release/*.zip \
+            --repo "$GITHUB_REPOSITORY" \
+            --title "青玄明體 Mono TC $TAG" \
+            --notes "自動建置：GreenMystery Mono TC（主字型）與 GreenMystery Mono TC Nerd Font（Nerd 變體）。"

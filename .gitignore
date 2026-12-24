@@ -4,7 +4,12 @@ cache/NotoSerifCJK-Regular.ttc
 cache/noto-tc-source-*.ttf
 cache/styled*.ttf
 cache/hinted.ttf
-cache/tools/
+cache/tools/ideohint/
+cache/tools/otfcc/
+cache/tools/nerd-fonts/
+cache/tools/zi2zi-JiT/
+cache/tools/src/otfcc-0.10.4/bin/
+cache/tools/src/otfcc-0.10.4/build/
 cache/NotoSerifTC-Regular.otf
 
 # build 輸出
