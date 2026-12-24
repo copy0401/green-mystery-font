@@ -27,8 +27,10 @@ def test_nerd_variant_icons_and_names():
     # PUA BMP + Plane 15
     bmp_pua = [cp for cp in cm if 0xE000 <= cp <= 0xF8FF]
     plane15 = [cp for cp in cm if 0xF0000 <= cp <= 0xFFFFD]
-    assert len(bmp_pua) >= 3700, len(bmp_pua)
+    assert len(bmp_pua) >= 3500, len(bmp_pua)
     assert len(plane15) >= 6800, len(plane15)
+    # Font Logos（unlicensed）必須排除
+    assert not any(cm[cp].startswith("linux-") for cp in cm), "Font Logos (unlicensed) must not be included"
     assert any(t.format == 12 for t in nerd["cmap"].tables), "Nerd variant needs cmap format 12"
 
     # Nerd 圖示為單格 500；CJK 仍是全形 1000（不可被 --mono 壓成 500）

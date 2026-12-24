@@ -1,19 +1,23 @@
+# 產生的中間檔與大型二進位
+cache/NotoSerifTC-VF.ttf
+cache/NotoSerifCJK-Regular.ttc
+cache/noto-tc-source-*.ttf
+cache/styled*.ttf
+cache/hinted.ttf
+cache/tools/
+cache/NotoSerifTC-Regular.otf
+
+# build 輸出
+dist/*.ttf
+dist/*.otf
+dist/*.g2n
+dist/screens/
+dist/acceptance.json
+dist/fonts.conf
+
+# 暫存
+run/
 __pycache__/
 *.pyc
 .pytest_cache/
 .ruff_cache/
-dist/*.ttf
-dist/*.otf
-dist/*.g2n
-run/
-cache/NotoSerifTC-VF.ttf
-cache/NotoSerifCJK-Regular.ttc
-cache/noto-tc-source-*.ttf
-cache/styled.ttf
-cache/hinted.ttf
-cache/tools/
-dist/screens/
-dist/acceptance.json
-dist/fonts.conf
-dist/*.g2n
-cache/NotoSerifTC-Regular.otf

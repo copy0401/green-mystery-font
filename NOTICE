@@ -1,0 +1,41 @@
+GreenMystery Mono TC / 青玄明體 Mono TC
+Copyright 2026 The GreenMystery Project
+
+This font is a derivative work based in whole or in part on:
+
+- Noto Serif TC (Google Fonts) / Noto Serif CJK TC & KR faces
+  Copyright 2014-2024 Adobe Systems Incorporated, SIL OFL 1.1
+  http://www.adobe.com/ (see cache/OFL-NotoSerifTC.txt)
+- Courier Prime (Typodermic Fonts project, Courier Prime Authors)
+  SIL OFL 1.1 (see cache/latin/OFL-CourierPrime.txt)
+
+The Nerd Fonts variant additionally incorporates icons from the upstream
+Nerd Fonts icon sets under their own licenses (see docs/license.md):
+
+- Codicons (Microsoft) - CC BY 4.0
+- Devicons - MIT
+- Font Awesome (FortAwesome / Font Awesome v6) - CC BY 4.0
+- Font Awesome Extension - MIT
+- Material Design Icons - Apache 2.0
+- Octicons (Primer) - MIT
+- Pomicons - SIL OFL 1.1 (with Reserved Font Names; used here without RFN)
+- Powerline Symbols - MIT / Free License (see upstream nerd-fonts)
+- Powerline Extra Symbols - MIT
+- IEC Power Symbols - MIT
+- Weather Icons - SIL OFL 1.1
+- Seti-UI + Nerd Fonts extraglyphs (bundled "Custom" set, patcher built-in) - MIT
+
+Font Logos icons were intentionally NOT included (upstream has no license).
+
+Tools and components (licenses preserved in the respective repos):
+
+- otfcc 0.10.4 - Apache 2.0 (cache/tools/src/otfcc-0.10.4/LICENSE)
+- ideohint 1.17.4 - MIT (cache/tools/ideohint/LICENSE)
+- font-patcher (Nerd Fonts / Ryan L McIntyre) - MIT
+- potrace (if used to vectorize seeds) - GPL v2 (system tool)
+- zi2zi-JiT (optional, not required for the default pipeline) - MIT (Yuchen Tian et al.)
+
+The font is NOT a Noto font and does not retain the "Noto" reserved font name.
+Code in this repository is MIT (see LICENSE.code); font files are OFL 1.1
+(see LICENSE.font), except the Nerd Fonts variant, whose icons are subject to
+their own licenses.

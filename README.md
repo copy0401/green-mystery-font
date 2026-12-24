@@ -59,7 +59,7 @@ omarchy font set "GreenMystery Mono TC"
 |---|---|
 | `dist/GreenMysteryMonoTC-Regular.ttf` | 主輸出（quadratic TrueType，含 ideohint 指令） |
 | `dist/GreenMysteryMonoTC-Regular.otf` | CFF/OpenType 版（無 TT 指令，由 FreeType autohinter 處理） |
-| `dist/GreenMysteryMonoTCNerdFont-Regular.ttf` | **Nerd Fonts 變體**（另含 3,714 BMP + 6,896 Plane 15 圖示；原字型不變動） |
+| `dist/GreenMysteryMonoTCNerdFont-Regular.ttf` | **Nerd Fonts 變體**（另含 3,580 BMP + 6,896 Plane 15 圖示；原字型不變動） |
 | `dist/fonts.conf` | fontconfig 設定（spacing=100） |
 | `dist/screens/greenmystery-{18,21}px.*.png` | 1× 截圖 |
 | `dist/acceptance.json` | 尺寸/間距/對齊量測報告 |
@@ -113,12 +113,14 @@ greenmystery train               # LoRA 微調（約需 4GB VRAM，1 小時內�
 - 韓文：從 `NotoSerifCJK-Regular.ttc` 的 **KR face** 補入 11,172 個諺文音節 + Jamo 256 +
   相容 Jamo 94 + 擴充 A/B + 半形諺文 52；原 966 格字形水平平移置中為全形 **1000**
   並套用同一風格縮放，與 CJK 同高、同為 2:1 等寬。
-- Nerd Fonts：`greenmystery nerd` 以官方 `font-patcher --complete --single-width-glyphs
+- Nerd Fonts：`greenmystery nerd` 以官方 `font-patcher --single-width-glyphs
   --careful` 由主 TTF 產生獨立變體（**不可用 `--mono`**，會把 CJK 全形壓成 500）；含
-  BMP PUA 3,714 + Plane 15 6,896 個圖示，全部 500 單格、cmap 加上 format 12；原主字型
+  BMP PUA 3,580 + Plane 15 6,896 個圖示，全部 500 單格、cmap 加上 format 12；原主字型
   不變。patch 後以 fontTools 校正名稱（`GreenMystery Mono TC Nerd Font` /
-  `青玄明體 Mono TC Nerd`）、`isFixedPitch=1`、`hmtx lsb = glyf xMin`。授權仍為 OFL 1.1，
-  Nerd Fonts 圖示來源見上游 NOTICE（Font Awesome CC BY 4.0、Material Design Apache 2.0 等）。
+  `青玄明體 Mono TC Nerd`）、`isFixedPitch=1`、`hmtx lsb = glyf xMin`。主字型授權 OFL 1.1，
+  圖示來源各自授權（見 `docs/license.md`；Codicons/Font Awesome CC BY 4.0、Material
+  Apache 2.0、Devicons/Octicons/Powerline MIT、Pomicons/Weather OFL 1.1 等）；
+  **刻意排除授權不明的 Font Logos（unlicensed）**。
 - 傳承字形：`config/variants.toml` 對照 青/既/為 → 靑/旣/爲（U+9751/65E3/7232）。
 
 ## 驗收（18 / 21 px 渲染）

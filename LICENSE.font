@@ -1,4 +1,12 @@
 Font software: SIL Open Font License 1.1
-This font is a modified version of Noto Serif TC / Noto Serif CJK TC,
-copyright 2014-2024 Adobe Systems Incorporated.
-See cache/OFL-NotoSerifTC.txt for the full license text.
+This font is a modified version of Noto Serif TC / Noto Serif CJK TC & KR faces,
+copyright 2014-2024 Adobe Systems Incorporated, and of Courier Prime (Typodermic Fonts project, 2015).
+
+Preserved and acknowledged: see cache/OFL-NotoSerifTC.txt and cache/latin/OFL-CourierPrime.txt
+for the full license texts. This project does NOT use the reserved name "Noto".
+
+Nerd Fonts variant (GreenMysteryMonoTCNerdFont-Regular.ttf): main font is OFL 1.1; the
+added icons are also covered by their respective upstream licenses (Codicons CC BY 4.0,
+Devicons MIT, Font Awesome CC BY 4.0, Font Awesome Extension MIT, Material Design Apache 2.0,
+Octicons MIT, Pomicons OFL 1.1, Powerline Symbols Free License/MIT, Powerline Extra MIT,
+IEC Power Symbols MIT, Weather Icons OFL 1.1, Seti-UI MIT). See NOTICE and docs/license.md.

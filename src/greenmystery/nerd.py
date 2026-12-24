@@ -3,6 +3,7 @@
 - 不改動主字型；Nerd 圖示（PUA BMP + Plane 15）只存在於 *NerdFont* 變體。
 - 使用 --single-width-glyphs（不可用 --mono：--mono 會把 CJK 全形 1000 壓成 500）。
 - 使用 --careful 避免覆寫既有 CJK/拉丁字形。
+- 以明確圖示集合取代 --complete，排除授權不明（unlicensed）的 Font Logos。
 - patch 後用 fontTools 校正 name 表、post.isFixedPitch、hmtx lsb = glyf xMin。
 """
 from __future__ import annotations
@@ -88,10 +89,22 @@ def build_nerd(cfg: PipelineConfig, base: Path, force: bool = False) -> Path:
     shutil.rmtree(work, ignore_errors=True)
     work.mkdir(parents=True, exist_ok=True)
 
+    # 不用 --complete：Font Logos（unlicensed）必須排除。
+    # 僅加入授權明確的圖示集合；--careful 保護原有 CJK/拉丁字形；
+    # --single-width-glyphs 只讓新圖示為 500 單格，不壓縮 CJK。
     cmd = [
         sys.executable,
         str(script),
-        "--complete",
+        "--codicons",
+        "--fontawesome",
+        "--fontawesomeext",
+        "--material",
+        "--octicons",
+        "--pomicons",
+        "--powerline",
+        "--powerlineextra",
+        "--powersymbols",
+        "--weather",
         "--single-width-glyphs",
         "--careful",
         "--name",

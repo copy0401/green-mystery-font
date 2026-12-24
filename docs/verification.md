@@ -4,7 +4,7 @@
 
 - 結構源：NotoSerifTC[wght].ttf（GF 版）+ NotoSerifCJK-Regular.ttc 全字集補漢字（U+7232 等 12,495 字）+ KR face 補諺文（11,531 字形）。
 - 風格：wght=470，sx=0.985 / sy=0.96；全形 1000 / 半形 500；post.isFixedPitch=1；panose 9。
-- 產出：`dist/GreenMysteryMonoTC-Regular.ttf`（30.8 MB, 34,304 glyphs）與 `.otf`（68.7 MB, CFF）；Nerd Fonts 變體 `dist/GreenMysteryMonoTCNerdFont-Regular.ttf`（33.2 MB, 45,306 glyphs）。
+- 產出：`dist/GreenMysteryMonoTC-Regular.ttf`（30.8 MB, 34,304 glyphs）與 `.otf`（68.7 MB, CFF）；Nerd Fonts 變體 `dist/GreenMysteryMonoTCNerdFont-Regular.ttf`（33.1 MB, 44,916 glyphs）。
 - 等寬驗證：latin_all_half=True（ASCII 全為 500）、cjk_all_full=True；半形 418 cps / 全形 33,172 cps。
 - 傳承字形：青→靑、既→旣、為→爲（`cmap` 指向同一字形）。
 - 原生 fontconfig：spacing=90（DUAL，omarchy 視為等寬）；使用 `dist/fonts.conf` 時 fc-match 回報 100。
@@ -74,14 +74,16 @@
 ## Nerd Fonts 變體（2026-12-24）
 
 - 新增 `greenmystery nerd`（`src/greenmystery/nerd.py`、Makefile `nerd` target）：以官方
-  `font-patcher` v3.5.1 對主 TTF 執行 `--complete --single-width-glyphs --careful`，
-  輸出獨立檔 `dist/GreenMysteryMonoTCNerdFont-Regular.ttf`；主字型不變。
+  `font-patcher` v3.5.1 對主 TTF 執行明確圖示集合（不含 Font Logos）
+  `--single-width-glyphs --careful`，輸出獨立檔 `dist/GreenMysteryMonoTCNerdFont-Regular.ttf`；
+  主字型不變。圖示集合與上游授權見 `docs/license.md`。
 - **不可用 `--mono`**：實測 `--mono` 會把既有 CJK advance 1000 改成 500（破壞 2:1 等寬）；
   `--single-width-glyphs` 只讓新增圖示為單格 500，既有 CJK 1000/拉丁 500 保留。
-- 結果：45,306 glyphs（+11,002），BMP PUA 3,714 + Plane 15 6,896 圖示，全部 advance 500、
-  有輪廓；cmap 新增 format 12 承載 Plane 15；既有 33,596 個碼位 0 遺失；取樣 A/中/青/簡/한
-  輪廓與 hint bytecode 與主字型一致（hint 保留）。
+- 結果：44,916 glyphs（+10,612），BMP PUA 3,580 + Plane 15 6,896 圖示，全部 advance 500、
+  有輪廓；**排除授權不明的 Font Logos（unlicensed）**；cmap 新增 format 12 承載 Plane 15；
+  既有 33,596 個碼位 0 遺失；取樣 A/中/青/簡/한 輪廓與 hint bytecode 與主字型一致（hint 保留）。
 - 後處理：名稱修正為 `GreenMystery Mono TC Nerd Font` / `青玄明體 Mono TC Nerd` /
   `GreenMysteryMonoTCNerdFont-Regular`、ID3=`0.1.0;QJ;GreenMysteryMonoTCNerdFont-Regular`；
   `post.isFixedPitch=1`、`panose.bProportion=9`、`hhea/OS2 880/-120`；修正 fontforge 造成的
-  491 個 lsb 差 1，全部 `lsb=xMin`。授權仍為 OFL 1.1（Nerd Fonts 圖示來源保留上游授權）。
+  491 個 lsb 差 1，全部 `lsb=xMin`。授權：主字型 OFL 1.1，圖示來源各自授權（見
+  `docs/license.md`）。
