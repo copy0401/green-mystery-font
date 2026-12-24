@@ -74,8 +74,13 @@ def merge_full_tc(cfg: PipelineConfig, font: TTFont, ttc: Path) -> int:
             added += 1
             continue
         glyph = _cu2qu_glyph(full, gname)
+        if glyph.numberOfContours > 0:
+            glyph.recalcBounds(glyf)
+            lsb = glyph.xMin
+        else:
+            lsb = 0
         glyf.glyphs[new_name] = glyph
-        hmtx.metrics[new_name] = (full["hmtx"][gname][0], font["head"].unitsPerEm - 30)
+        hmtx.metrics[new_name] = (full["hmtx"][gname][0], lsb)
         vmtx.metrics[new_name] = (1000, 0)
         order.append(new_name)
         added += 1

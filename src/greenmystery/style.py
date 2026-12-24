@@ -77,8 +77,13 @@ def scale_glyph(font: TTFont, gname: str, sx: float, sy: float) -> None:
     cy = (ymin + ymax) / 2
     pen = TTGlyphPen(None)
     tr = TransformPen(pen, (sx, 0, 0, sy, cx * (1 - sx), cy * (1 - sy)))
-    glyph.draw(pen, glyf)
+    glyph.draw(tr, glyf)
     glyf.glyphs[gname] = pen.glyph()
+    # 縮放後 xMin 已改變，同步 hmtx lsb = xMin，避免 FreeType 水平位移
+    b = _glyph_bounds(glyf, gname)
+    if b is not None:
+        adv = font["hmtx"].metrics[gname][0]
+        font["hmtx"].metrics[gname] = (adv, int(round(b[0])))
 
 
 def latin_condense(font: TTFont, cfg: PipelineConfig) -> None:
@@ -133,8 +138,7 @@ def latin_condense(font: TTFont, cfg: PipelineConfig) -> None:
         # 縮放後重新置中對稱側軸（避免 460 寬字形貼左側）
         b = _glyph_bounds(glyf, gname)
         if b is not None:
-            new_lsb = int((half - (b[2] - b[0])) / 2)
-            hmtx.metrics[gname] = (half, new_lsb)
+            hmtx.metrics[gname] = (half, int(round(b[0])))
 
 
 def restyle(font: TTFont, cfg: PipelineConfig) -> None:
@@ -142,12 +146,13 @@ def restyle(font: TTFont, cfg: PipelineConfig) -> None:
     sx = cfg.style["sx"]
     sy = cfg.style["sy"]
     cmap = font.getBestCmap()
-    full_cps = {cp for cp in cmap if _is_cjk(cp)}
-    for cp in full_cps:
-        scale_glyph(font, cmap[cp], sx, sy)
-    # 拉丁全形對照（如 U+3000 全形空格）維持全形不縮
+    # 以字形為單位只縮放一次（多個碼位可能共用同一字形，例如 青/靑）
+    scaled = {cmap[cp] for cp in cmap if _is_cjk(cp)}
+    for gname in scaled:
+        scale_glyph(font, gname, sx, sy)
+    # 其他全形符號（如 U+3000 全形空格）也只縮一次
     for gname in set(cmap.values()):
-        if gname not in font["glyf"].glyphs:
+        if gname in scaled or gname not in font["glyf"].glyphs:
             continue
         advance = font["hmtx"][gname][0]
         if advance >= cfg.font["advance_full"]:
@@ -273,10 +278,28 @@ def latin_from_courier(font: TTFont, cfg: PipelineConfig, courier: Path) -> int:
         else:
             glyf.glyphs[gname] = cand
         # 等寬：所有半形 advance 統一 500（glyph 輪廓已在 dx_center 置中）
-        hmtx.metrics[gname] = (cfg.font["advance_half"], 0)
+        new_glyph = glyf.glyphs[gname]
+        new_glyph.recalcBounds(glyf)
+        hmtx.metrics[gname] = (cfg.font["advance_half"], int(new_glyph.xMin))
         replaced += 1
     print(f"[style] 拉丁/數字/標點已替換為 Courier Prime 風格：{replaced} 個字形")
     return replaced
+
+
+def sync_lsb(font: TTFont) -> None:
+    """讓所有字形的 hmtx lsb 等於 glyf xMin（避免 FreeType 水平位移）。"""
+    glyf = font["glyf"]
+    hmtx = font["hmtx"]
+    for gname in font.getGlyphOrder():
+        g = glyf[gname]
+        if g.numberOfContours == 0:
+            continue
+        g.recalcBounds(glyf)
+        if not hasattr(g, "xMin"):
+            continue
+        adv, lsb = hmtx.metrics[gname]
+        if lsb != g.xMin:
+            hmtx.metrics[gname] = (adv, int(g.xMin))
 
 
 def apply_style(cfg: PipelineConfig, src: Path, out: Path, force: bool = False) -> Path:
@@ -294,6 +317,7 @@ def apply_style(cfg: PipelineConfig, src: Path, out: Path, force: bool = False) 
         # 沒有 Courier 來源時才做水平壓縮（避免 Courier 等寬字形被二次壓窄）
         latin_condense(font, cfg)
     set_mono_metrics(cfg, font)
+    sync_lsb(font)
     font._tableCache = {}
     font.save(out, reorderTables=False)
     print(f"[style] 套用風格配方 → {out}")

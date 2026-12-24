@@ -19,7 +19,7 @@ FONT_WEIGHT = 400
 
 
 def _charset_big5_l1(cfg: PipelineConfig) -> List[str]:
-    """Big5 Level 1（最常用 5401 字）+ 拉丁 + 標點 + 種子字 + GB2312 常用簡體。"""
+    """Big5 全字集 + GBK 漢字（含 GB2312 全部簡體）+ 拉丁 + 標點 + 種子字。"""
     chars = set()
     for hi in range(0xA1, 0xFA):
         for lo in list(range(0x40, 0x7F)) + list(range(0xA1, 0xFF)):
@@ -29,15 +29,16 @@ def _charset_big5_l1(cfg: PipelineConfig) -> List[str]:
                 continue
             if ch.isprintable():
                 chars.add(ch)
-    # GB2312 Level 1（簡體常用 3755 字），讓簡體碼位也保留在子集內
-    for hi in range(0xB0, 0xF8):
-        for lo in range(0xA1, 0xFF):
-            try:
-                ch = bytes([hi, lo]).decode("gb2312")
-            except UnicodeDecodeError:
-                continue
-            if ch.isprintable():
-                chars.add(ch)
+    # GBK 漢字全收（含 GB2312 Level 1/2 與 GBK 擴充簡體，如 喆/镕/啰），
+    # 讓簡體碼位在預設 big5-l1 子集內完整可用
+    for cp in range(0x4E00, 0xA000):
+        ch = chr(cp)
+        try:
+            ch.encode("gbk")
+        except UnicodeEncodeError:
+            continue
+        if ch.isprintable():
+            chars.add(ch)
     # 半形 / 全形拉丁與標點
     for cp in list(range(0x20, 0x7F)) + list(range(0xA0, 0x300)) + list(range(0x3000, 0x3040)):
         try:

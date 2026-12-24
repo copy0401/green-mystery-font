@@ -4,12 +4,12 @@
 
 - 結構源：NotoSerifTC[wght].ttf（GF 版）+ NotoSerifCJK-Regular.ttc 全字集補字（U+7232 等 12,495 字）。
 - 風格：wght=470，sx=0.985 / sy=0.96；全形 1000 / 半形 500；post.isFixedPitch=1；panose 9。
-- 產出：`dist/GreenMysteryMonoTC-Regular.ttf`（7.0 MB, 14,588 glyphs）與 `.otf`（25 MB, CFF）。
+- 產出：`dist/GreenMysteryMonoTC-Regular.ttf`（19.7 MB, 22,453 glyphs）與 `.otf`（40 MB, CFF）。
 - 等寬驗證：latin_all_half=True（ASCII 全為 500）、cjk_all_full=True。
 - 傳承字形：青→靑、既→旣、為→爲（`cmap` 指向同一字形）。
 - 原生 fontconfig：spacing=90（DUAL，omarchy 視為等寬）；使用 `dist/fonts.conf` 時 fc-match 回報 100。
 - 1× 截圖：18/21 px 文本與字元總表已產出，含墨水寬度/行高報告。
-- pytest：2 passed（等寬比例、傳承字形）。
+- pytest：5 passed（等寬比例、傳承字形、GBK 簡體覆蓋、簡體獨立輪廓、lsb=xMin）。
 
 ## 12px 拉丁擠字微調（2026-12-24）
 
@@ -32,7 +32,21 @@
 ## 簡體中文支援（2026-12-24，修訂）
 
 - 目標：簡體碼位也要顯示「新細明體-like」明體輪廓（非 SC 字形）。
-- 做法：簡轉繁映射（apply_s2t）——把常用簡體碼位（GB2312 差異字，227 組）
-  覆寫為對應 TC 明體字形；例如 国→國、学→學、问→問、发→發、关→關、开→開。
-- 字集：subset 加入 GB2312 Level 1，讓簡體碼位保留；CJK 形體一律 TC 明體。
-- 結果：國學問電靑旣爲 等繁/簡輸入都顯示 TC 明體輪廓。
+- 做法：簡體碼位直接使用 Noto Serif TC 全字集內建的**明體風格簡體字形**
+  （国/学/问/题 等各有獨立簡體輪廓，不轉成繁體）。
+- 字集：subset 改為 Big5 全字集 + **GBK 全部 20,902 漢字**（GB2312 + GBK 擴充，
+  含 喆/镕/啰/堃/闫 等），CJK 形體一律 TC 明體風格。
+- 修復 1（12,495 個補入字形位移）：`merge_full_tc` 把補入字形的 `hmtx` lsb 誤設為
+  `UPM-30=970`（與 glyf xMin 不符），FreeType 因此將簡體字形水平右移約 0.93 em，
+  看起來像「缺字／破字」。改為 `lsb = glyf xMin`，並在 `apply_style` 末尾 `sync_lsb()`
+  全域校正所有字形。
+- 修復 2（風格縮放未生效 + 重複縮放）：`scale_glyph` 先前把字形畫到未變換的 `pen`
+  （`glyph.draw(pen, glyf)`），sx/sy 實際未套用；改為 `glyph.draw(tr, glyf)`。
+  同時修正 `restyle` 對同一字形縮放兩次（CJK 第一次迴圈 + 全形第二次迴圈）與多碼位
+  共用字形（青/靑）被縮放多次的問題，改以字形集合各縮一次，並同步 lsb=xMin。
+
+## 拉丁/數字/標點改用 Courier Prime（2026-12-24）
+
+- 拉丁結構源改為 Courier Prime（OFL 1.1，打字機等寬風格），取代原本的 Noto Latin。
+- 半形格 500 內置中，advance 固定 500（與 CJK 1000 成 2:1）；不再二次壓窄。
+- `latin_from_courier` 同步 `hmtx lsb = xMin`，修正拉丁字形輕微右移。
