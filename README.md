@@ -12,6 +12,29 @@
 
 ---
 
+## 預覽
+
+**CJK（繁體／簡體／日文／韓文／標點）**
+
+![CJK 預覽](docs/images/preview-cjk.png)
+
+**拉丁字母大小寫與數字**
+
+![拉丁預覽](docs/images/preview-latin.png)
+
+**特殊符號（半形／全形／常用符號）**
+
+![符號預覽](docs/images/preview-symbols.png)
+
+**Nerd Fonts 圖示（僅 Nerd 變體）**
+
+![Nerd 預覽](docs/images/preview-nerd.png)
+
+> 以上為 1× 渲染（未放大）；原始檔在 `dist/GreenMysteryMonoTC-Regular.ttf` 與
+> `dist/GreenMysteryMonoTCNerdFont-Regular.ttf`。完整驗收截圖見 `dist/screens/`。
+
+---
+
 ## 需求
 
 - Linux（本專案在 Omarchy 上開發）、`python3 >= 3.10`
