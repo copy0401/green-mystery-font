@@ -1,5 +1,6 @@
-name: build-font-release
+name: build-main
 
+# 打 tag（v*）時自動建「主字型」並上傳到該 tag 的 Release
 on:
   push:
     tags:
@@ -13,9 +14,7 @@ env:
   PYTHONPATH: src
 
 jobs:
-  # 第一段：最花時間的部分（fetch → source → style → hint）。
-  # hinted/styled/otfcc 都進 cache；再次執行（含重跑失敗）時若 key 沒變會直接命中，秒過。
-  hint:
+  build:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
@@ -79,48 +78,17 @@ jobs:
         if: steps.hint-cache.outputs.cache-hit != 'true'
         run: greenmystery hint --blocks 8
 
-      - name: Upload hinted font
-        uses: actions/upload-artifact@v4
-        with:
-          name: hinted-font
-          path: |
-            cache/hinted.ttf
-            cache/styled.ttf
-          if-no-files-found: error
-
-  # 第二段：build → nerd → screenshot → tests → release（快，幾分鐘）。
-  # 後段改壞時，重跑只花這一段 + hint 快取命中的時間。
-  release:
-    needs: hint
-    runs-on: ubuntu-24.04
-    steps:
-      - uses: actions/checkout@v4
-
-      - name: Install system deps
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends \
-            fontforge python3-fontforge nodejs npm zip fontconfig pango1.0-tools \
-            libglib2.0-0 libpango-1.0-0
-
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
-
-      - name: Install python deps
-        run: pip install -e .
-
-      - name: Download hinted font
-        uses: actions/download-artifact@v4
-        with:
-          name: hinted-font
-          path: cache/
-
-      - name: Build dist (TTF + OTF)
+      - name: Build dist (TTF + OTF)  # 只建主字型
         run: greenmystery build --force
 
-      - name: Nerd Fonts variant
-        run: greenmystery nerd --force
+      - name: Upload main font
+        uses: actions/upload-artifact@v4
+        with:
+          name: main-font
+          path: |
+            dist/GreenMysteryMonoTC-Regular.ttf
+            dist/GreenMysteryMonoTC-Regular.otf
+          if-no-files-found: error
 
       # 截圖用 pango+fontconfig，需先裝進本機字型目錄讓 pango 找得到
       - name: Install fonts (for screenshot)
@@ -132,10 +100,10 @@ jobs:
       - name: Tests
         run: pytest -q tests
 
-      - name: Package release assets
+      - name: Package main release assets
         run: bash scripts/release-assets.sh
 
-      - name: Create GitHub Release and upload
+      - name: Create GitHub Release (main font)
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ github.ref_name }}
@@ -143,4 +111,4 @@ jobs:
           gh release create "$TAG" release/*.zip \
             --repo "$GITHUB_REPOSITORY" \
             --title "青玄明體 Mono TC $TAG" \
-            --notes "自動建置：GreenMystery Mono TC（主字型）與 GreenMystery Mono TC Nerd Font（Nerd 變體）。"
+            --notes "主字型（自動建置）：GreenMystery Mono TC（TTF/OTF）。Nerd 變體稍後由 build-nerd workflow 追加。"

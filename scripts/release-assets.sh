@@ -3,7 +3,7 @@
 # 用法：bash scripts/release-assets.sh
 set -euo pipefail
 cd "$(dirname "$0")/.."
-VERSION=$(grep -m1 '^version' pyproject.toml | cut -d'"' -f2)
+VERSION="${VERSION:-$(grep -m1 '^version' pyproject.toml | cut -d'"' -f2)}"
 STAGE="release/GreenMysteryMonoTC-${VERSION}"
 ZIP="release/GreenMysteryMonoTC-${VERSION}.zip"
 rm -rf "$STAGE" "$ZIP"

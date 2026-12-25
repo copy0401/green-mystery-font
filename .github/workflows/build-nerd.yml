@@ -1,0 +1,73 @@
+name: build-nerd
+
+# 在 build-main 成功後自動接著跑：從 artifact 拿主字型 → 打 Nerd 補丁 → 上傳到同一 Release
+on:
+  workflow_run:
+    workflows: ["build-main"]
+    types:
+      - completed
+
+permissions:
+  contents: write
+
+env:
+  PYTHONPATH: src
+
+jobs:
+  nerd:
+    runs-on: ubuntu-24.04
+    if: ${{ github.event.workflow_run.conclusion == 'success' }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install system deps
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            fontforge python3-fontforge nodejs npm zip fontconfig pango1.0-tools \
+            libglib2.0-0 libpango-1.0-0
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install python deps
+        run: pip install -e .
+
+      # 主 workflow 的 tag 名稱（從 workflow_run 觸發的 ref 取得，例如 refs/tags/v0.1.0）
+      # workflow_run.head_branch：tag push 時為 tag 名稱；workflow_dispatch 手動觸發時為分支名
+      - name: Resolve tag
+        id: tag
+        run: |
+          echo "tag=$(echo '${{ github.event.workflow_run.head_branch }}')" >> "$GITHUB_OUTPUT"
+
+      # 下載 build-main 產出的主字型 artifact
+      - name: Download main font
+        uses: actions/download-artifact@v4
+        with:
+          name: main-font
+          run-id: ${{ github.event.workflow_run.id }}
+          path: dist/
+
+      - name: Nerd Fonts variant
+        run: greenmystery nerd --force
+
+      - name: Package Nerd release assets
+        run: bash scripts/release-nerd-assets.sh
+        env:
+          VERSION: ${{ steps.tag.outputs.tag }}
+
+      # 上傳到「同一」Release（build-main 已建立）；--clobber 只在已存在時覆寫同名資產
+      - name: Upload Nerd font to existing Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.tag.outputs.tag }}
+        run: |
+          # 只有 tag push（Release 已由 build-main 建立）才上傳；手動觸發的分支名會在此失敗並跳過
+          if ! gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "Release $TAG 不存在（可能為手動觸發），跳過 Nerd 上傳。"
+            exit 0
+          fi
+          gh release upload "$TAG" release/*.zip \
+            --repo "$GITHUB_REPOSITORY" \
+            --clobber
