@@ -35,20 +35,23 @@ jobs:
       - name: Install python deps
         run: pip install -e .
 
-      # 主 workflow 的 tag 名稱（從 workflow_run 觸發的 ref 取得，例如 refs/tags/v0.1.0）
-      # workflow_run.head_branch：tag push 時為 tag 名稱；workflow_dispatch 手動觸發時為分支名
+      # 主 workflow 的 tag 名稱（workflow_run 觸發者的 head_branch：tag push 時為 tag 名稱）
       - name: Resolve tag
         id: tag
         run: |
           echo "tag=$(echo '${{ github.event.workflow_run.head_branch }}')" >> "$GITHUB_OUTPUT"
 
-      # 下載 build-main 產出的主字型 artifact
-      - name: Download main font
-        uses: actions/download-artifact@v4
-        with:
-          name: main-font
-          run-id: ${{ github.event.workflow_run.id }}
-          path: dist/
+      # 從 build-main 建立的 Release 下載主字型（跨 workflow 較穩健，不依賴 artifact）
+      - name: Download main font from Release
+        run: |
+          mkdir -p dist tmp-main
+          gh release download "${{ github.event.workflow_run.head_branch }}" \
+            --pattern 'GreenMysteryMonoTC-*.zip' \
+            --dir tmp-main \
+            --repo "$GITHUB_REPOSITORY" --clobber
+          unzip -o tmp-main/GreenMysteryMonoTC-*.zip -d tmp-main/x
+          find tmp-main/x -name 'GreenMysteryMonoTC-Regular.ttf' -exec cp {} dist/ \;
+          ls -la dist/GreenMysteryMonoTC-Regular.ttf
 
       - name: Nerd Fonts variant
         run: greenmystery nerd --force
