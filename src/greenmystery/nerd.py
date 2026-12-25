@@ -89,11 +89,30 @@ def build_nerd(cfg: PipelineConfig, base: Path, force: bool = False) -> Path:
     shutil.rmtree(work, ignore_errors=True)
     work.mkdir(parents=True, exist_ok=True)
 
+    # font-patcher 需要 fontforge 的 Python binding。若目前直譯器沒有（例如 pip 的
+    # venv/setup-python 無 python3-fontforge），改找系統 python（Debian/Ubuntu 的
+    # python3-fontforge 掛在 /usr/bin/python3）。
+    patcher_py = sys.executable
+    try:
+        import fontforge  # noqa: F401
+    except ImportError:
+        for cand in ("/usr/bin/python3", "python3"):
+            try:
+                probe = subprocess.run(
+                    [cand, "-c", "import fontforge"],
+                    capture_output=True,
+                )
+                if probe.returncode == 0:
+                    patcher_py = cand
+                    break
+            except OSError:
+                continue
+
     # 不用 --complete：Font Logos（unlicensed）必須排除。
     # 僅加入授權明確的圖示集合；--careful 保護原有 CJK/拉丁字形；
     # --single-width-glyphs 只讓新圖示為 500 單格，不壓縮 CJK。
     cmd = [
-        sys.executable,
+        patcher_py,
         str(script),
         "--codicons",
         "--fontawesome",
