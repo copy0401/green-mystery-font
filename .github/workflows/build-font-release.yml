@@ -38,7 +38,7 @@ jobs:
             chmod +x cache/tools/src/premake/premake5
             cd cache/tools/src/otfcc-0.10.4
             ../premake/premake5 gmake
-            make config=release_x64 -j "$(nproc)"
+            make -C build/gmake config=release_x64 -j "$(nproc)"
             mkdir -p ../../otfcc/bin
             cp bin/release-x64/otfccdump bin/release-x64/otfccbuild ../../otfcc/bin/
           fi
