@@ -101,14 +101,23 @@ jobs:
         run: pytest -q tests
 
       - name: Package main release assets
+        if: github.ref_type == 'tag'
         run: bash scripts/release-assets.sh
+        env:
+          VERSION: ${{ github.ref_name }}
 
       - name: Create GitHub Release (main font)
+        if: github.ref_type == 'tag'
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ github.ref_name }}
         run: |
-          gh release create "$TAG" release/*.zip \
-            --repo "$GITHUB_REPOSITORY" \
-            --title "青玄明體 Mono TC $TAG" \
-            --notes "主字型（自動建置）：GreenMystery Mono TC（TTF/OTF）。Nerd 變體稍後由 build-nerd workflow 追加。"
+          # 重跑時 Release 可能已存在：存在就上傳資產（--clobber 覆寫），否則建立
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release upload "$TAG" release/*.zip --repo "$GITHUB_REPOSITORY" --clobber
+          else
+            gh release create "$TAG" release/*.zip \
+              --repo "$GITHUB_REPOSITORY" \
+              --title "青玄明體 Mono TC $TAG" \
+              --notes "主字型（自動建置）：GreenMystery Mono TC（TTF/OTF）。Nerd 變體稍後由 build-nerd workflow 追加。"
+          fi
