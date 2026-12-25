@@ -1,10 +1,10 @@
 name: build-font-release
 
-# 打 tag（v*）時自動建字型並上傳到對應 Release
 on:
   push:
     tags:
       - "v*"
+  workflow_dispatch:
 
 permissions:
   contents: write
@@ -13,7 +13,9 @@ env:
   PYTHONPATH: src
 
 jobs:
-  build:
+  # 第一段：最花時間的部分（fetch → source → style → hint）。
+  # hinted/styled/otfcc 都進 cache；再次執行（含重跑失敗）時若 key 沒變會直接命中，秒過。
+  hint:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
@@ -32,7 +34,25 @@ jobs:
       - name: Install python deps
         run: pip install -e .
 
+      # otfcc 二進位快取（key 隨 otfcc 原始碼改變）
+      - name: Cache otfcc
+        uses: actions/cache@v4
+        with:
+          path: cache/tools/otfcc/bin
+          key: otfcc-${{ runner.os }}-${{ hashFiles('cache/tools/src/otfcc-0.10.4/**') }}
+
+      # hint 產物快取：key 隨管線原始碼/設定改變；命中就跳過 fetch/source/style/hint
+      - name: Cache hint outputs
+        id: hint-cache
+        uses: actions/cache@v4
+        with:
+          path: |
+            cache/styled.ttf
+            cache/hinted.ttf
+          key: hint-${{ runner.os }}-${{ hashFiles('src/**', 'config/**', 'cache/tools/src/otfcc-0.10.4/**') }}
+
       - name: Build otfcc (if needed)
+        if: steps.hint-cache.outputs.cache-hit != 'true'
         run: |
           if [ ! -f cache/tools/otfcc/bin/otfccdump ]; then
             chmod +x cache/tools/src/premake/premake5
@@ -44,16 +64,57 @@ jobs:
           fi
 
       - name: Fetch structure sources
+        if: steps.hint-cache.outputs.cache-hit != 'true'
         run: greenmystery fetch
 
       - name: Source (instantiate + merge + variants)
-        run: greenmystery source --force
+        if: steps.hint-cache.outputs.cache-hit != 'true'
+        run: greenmystery source
 
       - name: Style (mono metrics + restyle)
-        run: greenmystery style --force
+        if: steps.hint-cache.outputs.cache-hit != 'true'
+        run: greenmystery style
 
       - name: Hint (ideohint 12-24ppem, 8 blocks)
-        run: greenmystery hint --blocks 8 --force
+        if: steps.hint-cache.outputs.cache-hit != 'true'
+        run: greenmystery hint --blocks 8
+
+      - name: Upload hinted font
+        uses: actions/upload-artifact@v4
+        with:
+          name: hinted-font
+          path: |
+            cache/hinted.ttf
+            cache/styled.ttf
+          if-no-files-found: error
+
+  # 第二段：build → nerd → screenshot → tests → release（快，幾分鐘）。
+  # 後段改壞時，重跑只花這一段 + hint 快取命中的時間。
+  release:
+    needs: hint
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install system deps
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            fontforge python3-fontforge nodejs npm zip fontconfig pango1.0-tools \
+            libglib2.0-0 libpango-1.0-0
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install python deps
+        run: pip install -e .
+
+      - name: Download hinted font
+        uses: actions/download-artifact@v4
+        with:
+          name: hinted-font
+          path: cache/
 
       - name: Build dist (TTF + OTF)
         run: greenmystery build --force
