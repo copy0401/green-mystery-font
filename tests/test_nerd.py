@@ -51,6 +51,27 @@ def test_nerd_variant_icons_and_names():
     assert nerd["post"].isFixedPitch == 1
     assert nerd["OS/2"].panose.bProportion == 9
 
+    # 連字規則（liga/dlig）必須移除：等寬字型 2→1 格連字會破壞對齊與游標位置
+    gsub = nerd["GSUB"].table
+    feats = {fr.FeatureTag for fr in gsub.FeatureList.FeatureRecord}
+    assert "liga" not in feats, "liga must be stripped in Nerd variant"
+    assert "dlig" not in feats, "dlig must be stripped in Nerd variant"
+    assert "ccmp" in feats, "ccmp must be preserved"
+    # 剩餘 type-4 lookups（ccmp：假名濁點/長破折號合成）不得含拉丁字母連字
+    rev = {g: chr(cp) for cp, g in cm.items()}
+    for lu in gsub.LookupList.Lookup:
+        if lu.LookupType != 4:
+            continue
+        for st in lu.SubTable:
+            for first, ligs in st.ligatures.items():
+                for e in ligs:
+                    seq = "".join(
+                        [rev.get(first, "?")] + [rev.get(c, "?") for c in e.Component]
+                    )
+                    assert not any(
+                        ch.isascii() and ch.isalpha() for ch in seq
+                    ), f"latin ligature remains: {seq!r}"
+
     # lsb = xMin
     bad = []
     for gname in nerd.getGlyphOrder():

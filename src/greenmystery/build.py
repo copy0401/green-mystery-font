@@ -8,7 +8,7 @@ from __future__ import annotations
 import shutil
 import subprocess
 from pathlib import Path
-from typing import List, Optional
+from typing import Collection, List, Optional
 
 from fontTools.ttLib import TTFont
 from fontTools.subset import Options, Subsetter
@@ -88,6 +88,108 @@ def subset_font(font: TTFont, unicodes: set) -> TTFont:
     return font
 
 
+def strip_ligatures(font: TTFont, keep: Collection[str] = ("ccmp",)) -> None:
+    """移除 OpenType GSUB 連字規則，確保等寬對齊不被 2→1 格連字破壞。
+
+    等寬字型若保留 `liga`（f+i→ﬁ、f+l→ﬂ 等），塑形器（HarfBuzz）會把
+    兩個半形字元併成一個半形格，導致游標位置與顯示錯位。此函式：
+
+    - 刪除 `liga` / `dlig` feature 及其引用的 type-4 ligature lookup；
+    - 保留 `ccmp`（CJK 單位/假名濁點合成，全形 1000，不影響對齊）；
+    - `aalt`（access all alternates）引用的是 type-1/3 lookup，與連字無關，不受影響。
+
+    刪除後 FeatureList/LookupList 的索引會前移，因此同時對所有 feature 的
+    LookupListIndex、所有 langsys 的 FeatureIndex 做重映射；FeatureVariations
+    若引用被刪的 feature 則整筆移除。
+    """
+    gsub = font["GSUB"].table
+    if gsub.FeatureList is None or gsub.LookupList is None:
+        return
+
+    lig_tags = {"liga", "dlig"}
+    drop_feat: set = set()
+    drop_lookup: set = set()
+    for i, fr in enumerate(gsub.FeatureList.FeatureRecord):
+        if fr.FeatureTag in lig_tags and fr.FeatureTag not in keep:
+            drop_feat.add(i)
+            drop_lookup.update(fr.Feature.LookupListIndex)
+
+    if not drop_feat:
+        return
+
+    # 只刪除「只被被刪 feature 引用」的 lookup；ccmp 等保留 feature 共用的 lookup 不動。
+    used_by: dict[int, set] = {i: set() for i in range(len(gsub.LookupList.Lookup))}
+    for i, fr in enumerate(gsub.FeatureList.FeatureRecord):
+        for li in fr.Feature.LookupListIndex:
+            used_by.setdefault(li, set()).add(i)
+    removable_lookups = {
+        li for li in drop_lookup
+        if used_by.get(li, set()).issubset(drop_feat)
+    }
+
+    # 舊索引 → 新索引 的映射（保持剩餘項目相對順序）
+    feat_map: dict[int, int] = {}
+    keep_recs = []
+    for i, fr in enumerate(gsub.FeatureList.FeatureRecord):
+        if i not in drop_feat:
+            feat_map[i] = len(keep_recs)
+            keep_recs.append(fr)
+    lookup_map: dict[int, int] = {}
+    keep_lookups = []
+    for i, lu in enumerate(gsub.LookupList.Lookup):
+        if i not in removable_lookups:
+            lookup_map[i] = len(keep_lookups)
+            keep_lookups.append(lu)
+
+    # 1) 重映射每個保留 feature 的 LookupListIndex
+    for fr in keep_recs:
+        fr.Feature.LookupListIndex = [
+            lookup_map[li] for li in fr.Feature.LookupListIndex if li in lookup_map
+        ]
+
+    gsub.FeatureList.FeatureRecord = keep_recs
+    gsub.LookupList.Lookup = keep_lookups
+
+    # 2) 重映射各 langsys 的 FeatureIndex / ReqFeatureIndex
+    if gsub.ScriptList is not None:
+        for sr in gsub.ScriptList.ScriptRecord:
+            langs: list = []
+            if sr.Script.DefaultLangSys is not None:
+                langs.append(sr.Script.DefaultLangSys)
+            langs.extend(ls.LangSys for ls in (sr.Script.LangSysRecord or []))
+            for ls in langs:
+                ls.FeatureIndex = [feat_map[i] for i in ls.FeatureIndex if i in feat_map]
+                if ls.ReqFeatureIndex != 0xFFFF:
+                    if ls.ReqFeatureIndex in feat_map:
+                        ls.ReqFeatureIndex = feat_map[ls.ReqFeatureIndex]
+                    else:
+                        ls.ReqFeatureIndex = 0xFFFF
+
+    # 3) FeatureVariations：引用被刪 feature 的變體整筆移除
+    fvs = getattr(gsub, "FeatureVariations", None)
+    if fvs is not None:
+        kept = []
+        for rec in fvs.FeatureVariationRecord:
+            subs = []
+            ok = True
+            for feat_idx, lookup_idx in rec.FeatureTableSubstitution.Substitution:
+                if feat_idx not in feat_map:
+                    ok = False
+                    break
+                if lookup_idx in lookup_map:
+                    subs.append((feat_map[feat_idx], lookup_map[lookup_idx]))
+                else:
+                    ok = False
+                    break
+            if ok:
+                rec.FeatureTableSubstitution.Substitution = subs
+                kept.append(rec)
+        if kept:
+            fvs.FeatureVariationRecord = kept
+        else:
+            gsub.FeatureVariations = None
+
+
 def set_names(font: TTFont, cfg: PipelineConfig) -> None:
     f = cfg.font
     font["name"].setName(f["family_en"], 1, 3, 1, 0x409)
@@ -144,6 +246,7 @@ def build(
         font = TTFont(str(styled))
         font = subset_font(font, unicodes)
         set_names(font, cfg)
+        strip_ligatures(font)
         ttf_name = f"GreenMysteryMonoTC-{name.upper()}.ttf" if name != "big5-l1" else "GreenMysteryMonoTC-Regular.ttf"
         ttf_path = dist / ttf_name
         font.save(ttf_path, reorderTables=False)

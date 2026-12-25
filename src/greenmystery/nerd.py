@@ -17,6 +17,7 @@ from fontTools.ttLib import TTFont
 
 from .config import PipelineConfig
 from .style import sync_lsb
+from .build import strip_ligatures
 
 NERD_REPO = "https://github.com/ryanoasis/nerd-fonts.git"
 NERD_FAMILY_EN = "GreenMystery Mono TC Nerd Font"
@@ -143,6 +144,7 @@ def build_nerd(cfg: PipelineConfig, base: Path, force: bool = False) -> Path:
     font = TTFont(str(patched))
     # 保留 fontforge 匯出的 glyph 輪廓與提示，只修正名稱/等寬旗標/lsb
     set_nerd_names(font, cfg)
+    strip_ligatures(font)
     sync_lsb(font)
     font["post"].isFixedPitch = 1
     font["OS/2"].panose.bProportion = 9
