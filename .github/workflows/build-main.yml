@@ -31,7 +31,7 @@ jobs:
           python-version: "3.12"
 
       - name: Install python deps
-        run: pip install -e .
+        run: pip install -e ".[dev]"
 
       # otfcc 二進位快取（key 隨 otfcc 原始碼改變）
       - name: Cache otfcc
