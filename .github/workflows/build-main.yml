@@ -78,17 +78,8 @@ jobs:
         if: steps.hint-cache.outputs.cache-hit != 'true'
         run: greenmystery hint --blocks 8
 
-      - name: Build dist (TTF + OTF)  # 只建主字型
+      - name: Build dist (TTF + OTF)
         run: greenmystery build --force
-
-      - name: Upload main font
-        uses: actions/upload-artifact@v4
-        with:
-          name: main-font
-          path: |
-            dist/GreenMysteryMonoTC-Regular.ttf
-            dist/GreenMysteryMonoTC-Regular.otf
-          if-no-files-found: error
 
       # 截圖用 pango+fontconfig，需先裝進本機字型目錄讓 pango 找得到
       - name: Install fonts (for screenshot)
@@ -100,13 +91,13 @@ jobs:
       - name: Tests
         run: pytest -q tests
 
-      - name: Package main release assets
+      - name: Package release assets
         if: github.ref_type == 'tag'
         run: bash scripts/release-assets.sh
         env:
           VERSION: ${{ github.ref_name }}
 
-      - name: Create GitHub Release (main font)
+      - name: Create GitHub Release
         if: github.ref_type == 'tag'
         env:
           GH_TOKEN: ${{ github.token }}
@@ -119,5 +110,5 @@ jobs:
             gh release create "$TAG" release/*.zip \
               --repo "$GITHUB_REPOSITORY" \
               --title "青玄明體 Mono TC $TAG" \
-              --notes "主字型（自動建置）：GreenMystery Mono TC（TTF/OTF）。Nerd 變體稍後由 build-nerd workflow 追加。"
+              --notes "自動建置：GreenMystery Mono TC（TTF/OTF）。"
           fi

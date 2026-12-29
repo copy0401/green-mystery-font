@@ -9,11 +9,10 @@ ZIP="release/GreenMysteryMonoTC-${VERSION}.zip"
 rm -rf "$STAGE" "$ZIP"
 mkdir -p "$STAGE/license-texts"
 
-# 字型（主字型 TTF/OTF + Nerd 變體）
+# 字型（主字型 TTF/OTF）
 for f in \
     dist/GreenMysteryMonoTC-Regular.ttf \
-    dist/GreenMysteryMonoTC-Regular.otf \
-    dist/GreenMysteryMonoTCNerdFont-Regular.ttf; do
+    dist/GreenMysteryMonoTC-Regular.otf; do
     [ -f "$f" ] && cp "$f" "$STAGE/"
 done
 

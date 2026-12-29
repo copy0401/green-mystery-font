@@ -26,12 +26,8 @@
 
 ![符號預覽](docs/images/preview-symbols.png)
 
-**Nerd Fonts 圖示（僅 Nerd 變體）**
-
-![Nerd 預覽](docs/images/preview-nerd.png)
-
-> 以上為 1× 渲染（未放大）；原始檔在 `dist/GreenMysteryMonoTC-Regular.ttf` 與
-> `dist/GreenMysteryMonoTCNerdFont-Regular.ttf`。完整驗收截圖見 `dist/screens/`。
+> 以上為 1× 渲染（未放大）；原始檔在 `dist/GreenMysteryMonoTC-Regular.ttf`。
+> 完整驗收截圖見 `dist/screens/`。
 
 ---
 
@@ -40,8 +36,6 @@
 - Linux（本專案在 Omarchy 上開發）、`python3 >= 3.10`
 - `fonttools`、`numpy`、`pillow`（`pip install -e .`）
 - `fontforge`、`nodejs`、`npm`（用於 OTF 轉換與 ideohint）
-- 可選：`git` + 網路（`greenmystery nerd` 首次會稀疏下載 nerd-fonts 原始碼約 24MB 到
-  `cache/tools/nerd-fonts/`）
 - 可選：NVIDIA GPU + CUDA（`pip install -e .[model]`，zi2zi-JiT 微調）
 
 ## 快速開始
@@ -55,7 +49,6 @@ greenmystery seeds              # 成對種子字形與 manifest → data/seeds/
 greenmystery hint               # ideohint 12–24ppem（平行 4 路；Big5 L1 全字集約需 1–3 小時）
 greenmystery build              # subset（Big5 L1）+ 命名 → dist/*.ttf 與 *.otf
 greenmystery screenshot         # 18/21 px 1× 截圖與可讀性報告 → dist/screens/、dist/acceptance.json
-greenmystery nerd               # 另產 Nerd Fonts 變體 → dist/GreenMysteryMonoTCNerdFont-Regular.ttf（需網路下載 patcher）
 greenmystery install --alias    # 安裝到 ~/.local/share/fonts/greenmystery 並設為 monospace
 ```
 
@@ -82,7 +75,6 @@ omarchy font set "GreenMystery Mono TC"
 |---|---|
 | `dist/GreenMysteryMonoTC-Regular.ttf` | 主輸出（quadratic TrueType，含 ideohint 指令） |
 | `dist/GreenMysteryMonoTC-Regular.otf` | CFF/OpenType 版（無 TT 指令，由 FreeType autohinter 處理） |
-| `dist/GreenMysteryMonoTCNerdFont-Regular.ttf` | **Nerd Fonts 變體**（另含 3,580 BMP + 6,896 Plane 15 圖示；原字型不變動） |
 | `dist/fonts.conf` | fontconfig 設定（spacing=100） |
 | `dist/screens/greenmystery-{18,21}px.*.png` | 1× 截圖 |
 | `dist/acceptance.json` | 尺寸/間距/對齊量測報告 |
@@ -101,8 +93,7 @@ NotoSerifCJK-Regular.ttc┴─ TC face          └─ 補諺文(KR face 11,531 
       └──────────────────────────────────────────────────────────┘
       ├─ subset（Big5 全字集 + GBK 20,902 + 日文假名 + 韓文諺文，約 3.4 萬字形）
       │    ├─ ideohint（otfccdump→otd2hgl→hint 12–24→instruct→apply→build）→ TTF
-      │    ├─ FontForge → OTF（CFF）
-      │    └─ greenmystery nerd（font-patcher）→ 獨立 Nerd Fonts 變體 TTF
+      │    └─ FontForge → OTF（CFF）
       └─ 種子字形 → zi2zi-JiT LoRA 微調（可選）→ 生成字形可向量化回灌
 ```
 
@@ -136,14 +127,6 @@ greenmystery train               # LoRA 微調（約需 4GB VRAM，1 小時內�
 - 韓文：從 `NotoSerifCJK-Regular.ttc` 的 **KR face** 補入 11,172 個諺文音節 + Jamo 256 +
   相容 Jamo 94 + 擴充 A/B + 半形諺文 52；原 966 格字形水平平移置中為全形 **1000**
   並套用同一風格縮放，與 CJK 同高、同為 2:1 等寬。
-- Nerd Fonts：`greenmystery nerd` 以官方 `font-patcher --single-width-glyphs
-  --careful` 由主 TTF 產生獨立變體（**不可用 `--mono`**，會把 CJK 全形壓成 500）；含
-  BMP PUA 3,580 + Plane 15 6,896 個圖示，全部 500 單格、cmap 加上 format 12；原主字型
-  不變。patch 後以 fontTools 校正名稱（`GreenMystery Mono TC Nerd Font` /
-  `青玄明體 Mono TC Nerd`）、`isFixedPitch=1`、`hmtx lsb = glyf xMin`。主字型授權 OFL 1.1，
-  圖示來源各自授權（見 `docs/license.md`；Codicons/Font Awesome CC BY 4.0、Material
-  Apache 2.0、Devicons/Octicons/Powerline MIT、Pomicons/Weather OFL 1.1 等）；
-  **刻意排除授權不明的 Font Logos（unlicensed）**。
 - 傳承字形：`config/variants.toml` 對照 青/既/為 → 靑/旣/爲（U+9751/65E3/7232）。
 
 ## 驗收（18 / 21 px 渲染）
@@ -163,7 +146,6 @@ greenmystery train               # LoRA 微調（約需 4GB VRAM，1 小時內�
 greenmystery --force fetch source style seeds   # 依序強制重建
 greenmystery hint --blocks 8                     # 更多平行
 greenmystery build --full                        # 另出 BIG5L1L2 與 FULL 檔（目前 hinted 字集約 3.4 萬字）
-greenmystery nerd --force                        # 重建 Nerd Fonts 變體
 ```
 
 ## 授權

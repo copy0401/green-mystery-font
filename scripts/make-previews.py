@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""產生字型預覽圖：CJK / 拉丁大小寫 / 特殊符號 / Nerd 圖示 → docs/images/"""
+"""產生字型預覽圖：CJK / 拉丁大小寫 / 特殊符號 → docs/images/"""
 from PIL import Image, ImageDraw, ImageFont
 from pathlib import Path
 
@@ -7,7 +7,6 @@ ROOT = Path(__file__).resolve().parents[1]  # repo 根目錄
 OUT = ROOT / "docs" / "images"
 OUT.mkdir(parents=True, exist_ok=True)
 MAIN = str(ROOT / "dist/GreenMysteryMonoTC-Regular.ttf")
-NERD = str(ROOT / "dist/GreenMysteryMonoTCNerdFont-Regular.ttf")
 
 
 def render(lines, font_path, size, out_name, width=1100, pad_x=16, line_gap=10, top_pad=14):
@@ -44,9 +43,3 @@ render([
     "全形  ，。？！；：（）【】《》「」『』",
     "符號  ©®™℃℉§¶†‡•·…—–×÷±≠≈≤≥←→↑↓",
 ], MAIN, 26, "preview-symbols.png", width=1050)
-
-# Nerd 圖示（Powerline / Devicons / Font Awesome / Material / Octicons / 自訂）
-render([
-    "\ue0b0\ue0b2 \ue700 \uf000 \uf400 \ue62b \uf121",
-    "\U000f0001\U000f0002 \uf5f0 \uf290 \uf42e \uf4af \ue7a4",
-], NERD, 26, "preview-nerd.png", width=1050)
